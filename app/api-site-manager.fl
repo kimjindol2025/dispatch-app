@@ -74,6 +74,17 @@
           (let [[$date (or (get (get $req "query") "date") "")]]
             (server-json (site-manager-stats-today $DB (get $mgr "id") $date))))))))
 
+(defn handle-site-manager-alerts [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
+        (if (nil? $mgr)
+          (server-status 404 {:error "profile not found"})
+          (let [[$date (or (get (get $req "query") "date") "")]
+                [$absent (site-manager-absent-workers $DB (get $mgr "id") $date)]]
+            (server-json {:absent $absent :count (length $absent)})))))))
+
 ;; ── 본사 관리용: 소장 목록 + 거래처 연결 ──────────────
 (defn handle-site-manager-list [$req]
   (let [[$u (auth-check $req)]]

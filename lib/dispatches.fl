@@ -70,6 +70,26 @@
      ORDER BY w.name"
     [$date]))
 
+;; 오늘 미출근 인력 (관리자 전체 뷰)
+(defn dispatches-absent-today [$db $date]
+  (db-query $db
+    "SELECT d.id as dispatch_id,
+            w.name as worker_name, w.phone as worker_phone,
+            c.name as client_name, c.address as client_address,
+            d.start_time, d.hours,
+            sm.name as site_manager_name, sm.phone as site_manager_phone
+     FROM dispatches d
+     JOIN workers w ON d.worker_id=w.id
+     JOIN clients c ON d.client_id=c.id
+     LEFT JOIN site_manager_clients smc ON c.id=smc.client_id AND smc.status='active'
+     LEFT JOIN site_managers sm ON smc.site_manager_id=sm.id
+     LEFT JOIN attendance a ON a.dispatch_id=d.id AND a.work_date=d.dispatch_date
+     WHERE a.check_in IS NULL
+       AND d.status != 'cancelled'
+       AND d.dispatch_date = CASE WHEN ?='' THEN date('now','localtime') ELSE ? END
+     ORDER BY c.name, w.name"
+    [$date $date]))
+
 ;; 날짜별 통계
 (defn dispatches-stats [$db $date]
   (let [[$rows (db-query $db

@@ -77,6 +77,14 @@
           (server-status 400 {:error "date required"})
           (server-json (workers-available-today $DB $date)))))))
 
+(defn handle-dispatches-absent [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$date (or (get (get $req "query") "date") "")]]
+        (let [[$list (dispatches-absent-today $DB $date)]]
+          (server-json {:absent $list :count (length $list)}))))))
+
 (defn handle-dispatches-stats [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)

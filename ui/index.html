@@ -153,6 +153,11 @@ tr:hover td{background:#21262d}
     <table><thead><tr><th>인력</th><th>거래처</th><th>시작일</th><th>경과일</th><th>잔여일</th><th>상태</th></tr></thead>
     <tbody id="risk-table"></tbody></table>
   </div>
+  <div class="card" id="absent-card" style="display:none;border-color:#f8514940">
+    <div class="card-title" style="color:#f85149">🚨 오늘 미출근 인력 <span id="absent-count" style="font-size:0.75rem;color:#8b949e"></span></div>
+    <table><thead><tr><th>이름</th><th>거래처</th><th>연락처</th><th>현장소장</th></tr></thead>
+    <tbody id="absent-table"></tbody></table>
+  </div>
   <div class="card">
     <div class="card-title">오늘 출퇴근 현황 <span id="today-date" style="color:#8b949e;font-weight:400;font-size:0.78rem"></span></div>
     <table><thead><tr><th>이름</th><th>거래처</th><th>출근</th><th>퇴근</th><th>상태</th></tr></thead>
@@ -553,7 +558,7 @@ async function loadDashboard() {
   const t = today();
   document.getElementById('today-date').textContent = t;
 
-  const [ws, cs, assigns, att, pay, compliance, dispatches, sms] = await Promise.all([
+  const [ws, cs, assigns, att, pay, compliance, dispatches, sms, absentData] = await Promise.all([
     apiFetch('/api/workers').catch(() => []),
     apiFetch('/api/clients').catch(() => []),
     apiFetch('/api/assignments').catch(() => []),
@@ -561,7 +566,8 @@ async function loadDashboard() {
     apiFetch('/api/payroll').catch(() => []),
     apiFetch('/api/compliance').catch(() => ({})),
     apiFetch('/api/dispatches?date=' + t).catch(() => []),
-    apiFetch('/api/admin/site-managers').catch(() => [])
+    apiFetch('/api/admin/site-managers').catch(() => []),
+    apiFetch('/api/dispatches/absent?date=' + t).catch(() => ({absent:[],count:0}))
   ]);
 
   document.getElementById('stat-workers').textContent     = Array.isArray(ws) ? ws.filter(w => w.status === 'active').length : 0;
@@ -597,6 +603,21 @@ async function loadDashboard() {
       </tr>`;
     }).join('');
   } else { riskCard.style.display = 'none'; }
+
+  // 미출근 현황
+  const absentCard = document.getElementById('absent-card');
+  const absentList = (absentData && absentData.absent) ? absentData.absent : [];
+  if (absentList.length > 0) {
+    absentCard.style.display = 'block';
+    document.getElementById('absent-count').textContent = `(${absentList.length}명)`;
+    document.getElementById('absent-table').innerHTML = absentList.map(a => `
+      <tr>
+        <td>${a.worker_name||'-'}</td>
+        <td>${a.client_name||'-'}</td>
+        <td><a href="tel:${a.worker_phone||''}" style="color:#1a73e8">${a.worker_phone||'-'}</a></td>
+        <td>${a.site_manager_name ? a.site_manager_name + (a.site_manager_phone ? ' · ' + a.site_manager_phone : '') : '<span style="color:#8b949e">미배정</span>'}</td>
+      </tr>`).join('');
+  } else { absentCard.style.display = 'none'; }
 
   // 오늘 출퇴근
   const tb = document.getElementById('today-table');

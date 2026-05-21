@@ -85,7 +85,8 @@
 ;; 파견 배정
 (server-get "/api/dispatches" "handle-dispatches-today")
 (server-get "/api/dispatches/range" "handle-dispatches-range")
-(server-get "/api/dispatches/stats" "handle-dispatches-stats")
+(server-get "/api/dispatches/stats"  "handle-dispatches-stats")
+(server-get "/api/dispatches/absent" "handle-dispatches-absent")
 (server-get "/api/dispatches/workers-available" "handle-workers-available")
 (server-post "/api/dispatches" "handle-dispatches-create")
 (server-put "/api/dispatches/:id" "handle-dispatches-update")
@@ -120,6 +121,7 @@
 (server-get  "/api/site-manager/attendance/today"        "handle-site-manager-attendance-today")
 (server-post "/api/site-manager/attendance/:id/confirm"  "handle-site-manager-attendance-confirm")
 (server-get  "/api/site-manager/stats"                   "handle-site-manager-stats")
+(server-get  "/api/site-manager/alerts"                  "handle-site-manager-alerts")
 
 ;; 본사 관리용 (소장 목록 + 거래처 연결)
 (server-get  "/api/admin/site-managers"                          "handle-site-manager-list")

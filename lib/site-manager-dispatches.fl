@@ -44,6 +44,23 @@
      WHERE id=?"
     [$actual-hours $manager-id $note $attendance-id]))
 
+(defn site-manager-absent-workers [$db $manager-id $date]
+  (db-query $db
+    "SELECT d.id as dispatch_id,
+            w.name as worker_name, w.phone as worker_phone,
+            c.name as client_name, c.address as client_address,
+            d.start_time
+     FROM dispatches d
+     JOIN workers w ON d.worker_id=w.id
+     JOIN clients c ON d.client_id=c.id
+     JOIN site_manager_clients smc ON c.id=smc.client_id
+     LEFT JOIN attendance a ON a.dispatch_id=d.id AND a.work_date=d.dispatch_date
+     WHERE smc.site_manager_id=? AND smc.status='active'
+       AND a.check_in IS NULL
+       AND d.dispatch_date = CASE WHEN ?='' THEN date('now','localtime') ELSE ? END
+     ORDER BY c.name, w.name"
+    [$manager-id $date $date]))
+
 (defn site-manager-stats-today [$db $manager-id $date]
   (let [[$rows (db-query $db
     "SELECT
