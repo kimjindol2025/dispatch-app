@@ -1,0 +1,35 @@
+;; lib/compliance.fl — 파견법 규정 준수 집계 (Phase 2C)
+
+;; 활성 계약 중 2년(730일) 초과 건수
+(defn compliance-over-limit [$db]
+  (let [[$rows (db-query $db
+    "SELECT COUNT(*) as cnt FROM assignments
+     WHERE status='active'
+       AND (julianday('now') - julianday(start_date)) > 730" [])]]
+    (if (> (length $rows) 0) (get (nth $rows 0) "cnt") 0)))
+
+;; 활성 계약 중 만료 60일 이내 건수
+(defn compliance-near-limit [$db]
+  (let [[$rows (db-query $db
+    "SELECT COUNT(*) as cnt FROM assignments
+     WHERE status='active'
+       AND (julianday('now') - julianday(start_date)) BETWEEN 670 AND 730" [])]]
+    (if (> (length $rows) 0) (get (nth $rows 0) "cnt") 0)))
+
+;; 규정 준수율 (active 계약 대비 위반 비율)
+(defn compliance-rate [$db]
+  (let [[$total-rows (db-query $db
+          "SELECT COUNT(*) as cnt FROM assignments WHERE status='active'" [])]
+        [$over (compliance-over-limit $db)]
+        [$total (if (> (length $total-rows) 0) (get (nth $total-rows 0) "cnt") 0)]]
+    (if (= $total 0)
+      100
+      (round (* (/ (- $total $over) $total) 100)))))
+
+;; 대시보드용 규정 준수 요약
+(defn compliance-summary [$db]
+  {:total_active (let [[$r (db-query $db "SELECT COUNT(*) as cnt FROM assignments WHERE status='active'" [])]]
+                   (if (> (length $r) 0) (get (nth $r 0) "cnt") 0))
+   :over_limit (compliance-over-limit $db)
+   :near_limit (compliance-near-limit $db)
+   :compliance_rate (compliance-rate $db)})

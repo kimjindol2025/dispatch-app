@@ -9,10 +9,13 @@
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/clients.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/attendance.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/payroll.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/assignments.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/compliance.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-workers.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-clients.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-attendance.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-payroll.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-assignments.fl")
 
 ;; ── 부팅 ────────────────────────────────────────────
 (db-init $DB)
@@ -46,6 +49,18 @@
 (server_post "/api/attendance" "handle-attendance-create")
 (server_put "/api/attendance/:id" "handle-attendance-update")
 (server_get "/api/attendance/sum" "handle-attendance-sum")
+
+;; 계약
+(server_get "/api/assignments" "handle-assignments-list")
+(server_get "/api/assignments/risk" "handle-assignments-risk")
+(server_get "/api/assignments/worker/:id" "handle-assignments-by-worker")
+(server_get "/api/assignments/client/:id" "handle-assignments-by-client")
+(server_post "/api/assignments" "handle-assignments-create")
+(server_put "/api/assignments/:id" "handle-assignments-update")
+(server_post "/api/assignments/:id/terminate" "handle-assignments-terminate")
+
+;; 규정 준수
+(server_get "/api/compliance" "handle-compliance-summary")
 
 ;; 급여
 (server_get "/api/payroll" "handle-payroll-list")

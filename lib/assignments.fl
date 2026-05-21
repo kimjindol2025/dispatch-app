@@ -1,0 +1,81 @@
+;; lib/assignments.fl — 파견 계약 관리
+
+(defn assignments-list [$db]
+  (db-query $db
+    "SELECT a.*,
+            w.name as worker_name, w.phone as worker_phone,
+            c.name as client_name
+     FROM assignments a
+     JOIN workers w ON a.worker_id=w.id
+     JOIN clients c ON a.client_id=c.id
+     ORDER BY a.created_at DESC" []))
+
+(defn assignments-list-by-worker [$db $worker-id]
+  (db-query $db
+    "SELECT a.*, c.name as client_name
+     FROM assignments a
+     JOIN clients c ON a.client_id=c.id
+     WHERE a.worker_id=?
+     ORDER BY a.start_date DESC"
+    [$worker-id]))
+
+(defn assignments-list-by-client [$db $client-id]
+  (db-query $db
+    "SELECT a.*, w.name as worker_name
+     FROM assignments a
+     JOIN workers w ON a.worker_id=w.id
+     WHERE a.client_id=?
+     ORDER BY a.start_date DESC"
+    [$client-id]))
+
+(defn assignments-get [$db $id]
+  (let [[$rows (db-query $db
+    "SELECT a.*, w.name as worker_name, c.name as client_name
+     FROM assignments a
+     JOIN workers w ON a.worker_id=w.id
+     JOIN clients c ON a.client_id=c.id
+     WHERE a.id=?" [$id])]]
+    (if (> (length $rows) 0) (nth $rows 0) nil)))
+
+(defn assignments-create [$db $data]
+  (db-exec $db
+    "INSERT INTO assignments (worker_id,client_id,start_date,end_date,hourly_rate,status,memo)
+     VALUES (?,?,?,?,?,?,?)"
+    [(get $data "worker_id")
+     (get $data "client_id")
+     (get $data "start_date")
+     (get $data "end_date")
+     (get $data "hourly_rate")
+     "active"
+     (get $data "memo")]))
+
+(defn assignments-update [$db $id $data]
+  (db-exec $db
+    "UPDATE assignments SET client_id=?,start_date=?,end_date=?,hourly_rate=?,status=?,memo=?
+     WHERE id=?"
+    [(get $data "client_id")
+     (get $data "start_date")
+     (get $data "end_date")
+     (get $data "hourly_rate")
+     (get $data "status")
+     (get $data "memo")
+     $id]))
+
+(defn assignments-terminate [$db $id $end-date]
+  (db-exec $db
+    "UPDATE assignments SET status='ended', end_date=? WHERE id=?"
+    [$end-date $id]))
+
+;; 파견법 2년 초과 위험 경보 목록
+(defn assignments-risk-list [$db]
+  (db-query $db
+    "SELECT a.*,
+            w.name as worker_name,
+            c.name as client_name,
+            CAST((julianday('now') - julianday(a.start_date)) AS INTEGER) as days_elapsed,
+            CAST(730 - (julianday('now') - julianday(a.start_date)) AS INTEGER) as days_remaining
+     FROM assignments a
+     JOIN workers w ON a.worker_id=w.id
+     JOIN clients c ON a.client_id=c.id
+     WHERE a.status='active'
+     ORDER BY days_elapsed DESC" []))

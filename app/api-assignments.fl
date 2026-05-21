@@ -1,0 +1,42 @@
+;; app/api-assignments.fl — 파견 계약 API
+
+(defn handle-assignments-list [$req]
+  (server_json (assignments-list $DB)))
+
+(defn handle-assignments-by-worker [$req]
+  (let [[$id (get (get $req "params") "id")]]
+    (server_json (assignments-list-by-worker $DB $id))))
+
+(defn handle-assignments-by-client [$req]
+  (let [[$id (get (get $req "params") "id")]]
+    (server_json (assignments-list-by-client $DB $id))))
+
+(defn handle-assignments-create [$req]
+  (let [[$body (get $req "body")]
+        [$wid (get $body "worker_id")]
+        [$cid (get $body "client_id")]
+        [$sd (get $body "start_date")]]
+    (if (or (nil? $wid) (nil? $cid) (nil? $sd))
+      (server_status 400 {:error "worker_id, client_id, start_date required"})
+      (do
+        (assignments-create $DB $body)
+        (server_json {:ok true})))))
+
+(defn handle-assignments-update [$req]
+  (let [[$id (get (get $req "params") "id")]
+        [$body (get $req "body")]]
+    (assignments-update $DB $id $body)
+    (server_json {:ok true})))
+
+(defn handle-assignments-terminate [$req]
+  (let [[$id (get (get $req "params") "id")]
+        [$body (get $req "body")]
+        [$end (get $body "end_date")]]
+    (assignments-terminate $DB $id (or $end (str (now-ms))))
+    (server_json {:ok true})))
+
+(defn handle-assignments-risk [$req]
+  (server_json (assignments-risk-list $DB)))
+
+(defn handle-compliance-summary [$req]
+  (server_json (compliance-summary $DB)))
