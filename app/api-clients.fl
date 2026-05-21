@@ -1,31 +1,31 @@
 ;; app/api-clients.fl — 거래처 REST API
 
 (defn handle-clients-list [$req]
-  (server_json (clients-list $DB)))
+  (server-json (clients-list $DB)))
 
 (defn handle-clients-get [$req]
   (let [[$id (get (get $req "params") "id")]
         [$c (clients-get $DB $id)]]
     (if (nil? $c)
-      (server_status 404 {:error "not_found"})
-      (server_json $c))))
+      (server-status 404 {:error "not_found"})
+      (server-json $c))))
 
 (defn handle-clients-create [$req]
   (let [[$body (get $req "body")]
         [$name (get $body "name")]]
     (if (or (nil? $name) (= $name ""))
-      (server_status 400 {:error "name required"})
+      (server-status 400 {:error "name required"})
       (do
         (clients-create $DB $body)
-        (server_json {:ok true})))))
+        (server-json {:ok true})))))
 
 (defn handle-clients-update [$req]
   (let [[$id (get (get $req "params") "id")]
         [$body (get $req "body")]]
     (clients-update $DB $id $body)
-    (server_json {:ok true})))
+    (server-json {:ok true})))
 
 (defn handle-clients-delete [$req]
   (let [[$id (get (get $req "params") "id")]]
     (clients-delete $DB $id)
-    (server_json {:ok true})))
+    (server-json {:ok true})))

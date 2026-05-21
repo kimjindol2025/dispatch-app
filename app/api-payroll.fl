@@ -1,7 +1,7 @@
 ;; app/api-payroll.fl — 급여 API
 
 (defn handle-payroll-list [$req]
-  (server_json (payroll-list $DB)))
+  (server-json (payroll-list $DB)))
 
 (defn handle-payroll-calc [$req]
   (let [[$body (get $req "body")]
@@ -9,15 +9,15 @@
         [$from (get $body "from")]
         [$to (get $body "to")]]
     (if (or (nil? $worker-id) (nil? $from) (nil? $to))
-      (server_status 400 {:error "worker_id, from, to required"})
-      (server_json (payroll-calc $DB $worker-id $from $to)))))
+      (server-status 400 {:error "worker_id, from, to required"})
+      (server-json (payroll-calc $DB $worker-id $from $to)))))
 
 (defn handle-payroll-save [$req]
   (let [[$body (get $req "body")]]
     (payroll-save $DB $body)
-    (server_json {:ok true})))
+    (server-json {:ok true})))
 
 (defn handle-payroll-paid [$req]
   (let [[$id (get (get $req "params") "id")]]
     (payroll-mark-paid $DB $id)
-    (server_json {:ok true})))
+    (server-json {:ok true})))

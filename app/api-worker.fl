@@ -5,114 +5,114 @@
 (defn handle-worker-me-get [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$sub (get $u "sub")]
             [$profile (worker-profile-by-sub $DB $sub)]]
         (if (nil? $profile)
-          (server_json {:exists false})
-          (server_json {:exists true :profile $profile}))))))
+          (server-json {:exists false})
+          (server-json {:exists true :profile $profile}))))))
 
 (defn handle-worker-me-put [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$sub (get $u "sub")]
             [$body (get $req "body")]]
         (if (nil? (get $body "name"))
-          (server_status 400 {:error "name required"})
+          (server-status 400 {:error "name required"})
           (do
             (worker-profile-upsert $DB $sub $body)
-            (server_json {:ok true})))))))
+            (server-json {:ok true})))))))
 
 ;; 오늘 배정 목록
 (defn handle-worker-dispatches-today [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
-          (server_status 404 {:error "profile not found"})
+          (server-status 404 {:error "profile not found"})
           (let [[$q (get $req "query")]
                 [$date (or (get $q "date") "")]
                 [$wid (get $profile "id")]]
-            (server_json (worker-dispatches-today $DB $wid $date))))))))
+            (server-json (worker-dispatches-today $DB $wid $date))))))))
 
 ;; 예정 배정 (upcoming)
 (defn handle-worker-dispatches-upcoming [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
-          (server_status 404 {:error "profile not found"})
-          (server_json (worker-dispatches-upcoming $DB (get $profile "id"))))))))
+          (server-status 404 {:error "profile not found"})
+          (server-json (worker-dispatches-upcoming $DB (get $profile "id"))))))))
 
 ;; 배정 수락
 (defn handle-worker-dispatch-accept [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
-          (server_status 404 {:error "profile not found"})
+          (server-status 404 {:error "profile not found"})
           (let [[$id (get (get $req "params") "id")]
                 [$result (worker-dispatch-accept $DB $id (get $profile "id"))]]
             (if (get $result "ok")
-              (server_json {:ok true})
-              (server_status 400 $result))))))))
+              (server-json {:ok true})
+              (server-status 400 $result))))))))
 
 ;; 출근
 (defn handle-worker-clock-in [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
-          (server_status 404 {:error "profile not found"})
+          (server-status 404 {:error "profile not found"})
           (let [[$body (get $req "body")]
                 [$dispatch-id (get $body "dispatch_id")]
                 [$gps (or (get $body "gps") "")]
                 [$result (worker-attendance-clock-in $DB (get $profile "id") $dispatch-id $gps)]]
             (if (get $result "ok")
-              (server_json {:ok true})
-              (server_status 400 $result))))))))
+              (server-json {:ok true})
+              (server-status 400 $result))))))))
 
 ;; 퇴근
 (defn handle-worker-clock-out [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
-          (server_status 404 {:error "profile not found"})
+          (server-status 404 {:error "profile not found"})
           (let [[$body (get $req "body")]
                 [$dispatch-id (get $body "dispatch_id")]
                 [$gps (or (get $body "gps") "")]
                 [$result (worker-attendance-clock-out $DB (get $profile "id") $dispatch-id $gps)]]
             (if (get $result "ok")
-              (server_json {:ok true})
-              (server_status 400 $result))))))))
+              (server-json {:ok true})
+              (server-status 400 $result))))))))
 
 ;; 오늘 급여 요약
 (defn handle-worker-payroll-today [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
-          (server_status 404 {:error "profile not found"})
+          (server-status 404 {:error "profile not found"})
           (let [[$q (get $req "query")]
                 [$date (or (get $q "date") "")]]
-            (server_json (worker-payroll-today $DB (get $profile "id") $date))))))))
+            (server-json (worker-payroll-today $DB (get $profile "id") $date))))))))
 
 ;; 월별 급여 요약
 (defn handle-worker-payroll-monthly [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
-      (server_status 401 {:error "unauthorized"})
+      (server-status 401 {:error "unauthorized"})
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
-          (server_status 404 {:error "profile not found"})
+          (server-status 404 {:error "profile not found"})
           (let [[$q (get $req "query")]
                 [$month (or (get $q "month") "")]]
-            (server_json (worker-payroll-monthly $DB (get $profile "id") $month))))))))
+            (server-json (worker-payroll-monthly $DB (get $profile "id") $month))))))))

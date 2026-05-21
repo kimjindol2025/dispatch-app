@@ -13,16 +13,16 @@
     (if (or (nil? $auth) (= $auth ""))
       nil
       (let [[$token (str-replace $auth "Bearer " "")]]
-        (auth_jwt_verify $token (dispatch-secret))))))
+        (auth-jwt-verify $token (dispatch-secret))))))
 
 ;; admin role 검증 (현재: 유효한 토큰이면 admin 허용)
 (defn require-admin [$req]
   (auth-check $req))
 
 ;; 핸들러 래퍼: 인증 실패 시 401 즉시 반환
-;; 사용: (defn handle-xxx [$req] (let [[$u (guard-admin $req)]] (if (nil? $u) nil (server_json ...))))
+;; 사용: (defn handle-xxx [$req] (let [[$u (guard-admin $req)]] (if (nil? $u) nil (server-json ...))))
 (defn guard-admin [$req]
   (let [[$u (require-admin $req)]]
     (if (nil? $u)
-      (do (server_status 401 {:error "unauthorized" :message "유효한 토큰이 필요합니다"}) nil)
+      (do (server-status 401 {:error "unauthorized" :message "유효한 토큰이 필요합니다"}) nil)
       $u)))

@@ -1,31 +1,31 @@
 ;; app/api-workers.fl — 인력 REST API
 
 (defn handle-workers-list [$req]
-  (server_json (workers-list $DB)))
+  (server-json (workers-list $DB)))
 
 (defn handle-workers-get [$req]
   (let [[$id (get (get $req "params") "id")]
         [$w (workers-get $DB $id)]]
     (if (nil? $w)
-      (server_status 404 {:error "not_found"})
-      (server_json $w))))
+      (server-status 404 {:error "not_found"})
+      (server-json $w))))
 
 (defn handle-workers-create [$req]
   (let [[$body (get $req "body")]
         [$name (get $body "name")]]
     (if (or (nil? $name) (= $name ""))
-      (server_status 400 {:error "name required"})
+      (server-status 400 {:error "name required"})
       (do
         (workers-create $DB $body)
-        (server_json {:ok true})))))
+        (server-json {:ok true})))))
 
 (defn handle-workers-update [$req]
   (let [[$id (get (get $req "params") "id")]
         [$body (get $req "body")]]
     (workers-update $DB $id $body)
-    (server_json {:ok true})))
+    (server-json {:ok true})))
 
 (defn handle-workers-delete [$req]
   (let [[$id (get (get $req "params") "id")]]
     (workers-delete $DB $id)
-    (server_json {:ok true})))
+    (server-json {:ok true})))

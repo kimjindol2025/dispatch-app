@@ -33,86 +33,86 @@
 
 ;; ── UI ──────────────────────────────────────────────
 (defn handle-index [$req]
-  (let [[$html (file_read "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/ui/index.html")]]
-    (server_html $html)))
+  (let [[$html (file-read "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/ui/index.html")]]
+    (server-html $html)))
 
 ;; ── 라우트 ──────────────────────────────────────────
-(server_get "/" "handle-index")
+(server-get "/" "handle-index")
 
 ;; 인력
-(server_get "/api/workers" "handle-workers-list")
-(server_get "/api/workers/:id" "handle-workers-get")
-(server_post "/api/workers" "handle-workers-create")
-(server_put "/api/workers/:id" "handle-workers-update")
-(server_delete "/api/workers/:id" "handle-workers-delete")
+(server-get "/api/workers" "handle-workers-list")
+(server-get "/api/workers/:id" "handle-workers-get")
+(server-post "/api/workers" "handle-workers-create")
+(server-put "/api/workers/:id" "handle-workers-update")
+(server-delete "/api/workers/:id" "handle-workers-delete")
 
 ;; 거래처
-(server_get "/api/clients" "handle-clients-list")
-(server_get "/api/clients/:id" "handle-clients-get")
-(server_post "/api/clients" "handle-clients-create")
-(server_put "/api/clients/:id" "handle-clients-update")
-(server_delete "/api/clients/:id" "handle-clients-delete")
+(server-get "/api/clients" "handle-clients-list")
+(server-get "/api/clients/:id" "handle-clients-get")
+(server-post "/api/clients" "handle-clients-create")
+(server-put "/api/clients/:id" "handle-clients-update")
+(server-delete "/api/clients/:id" "handle-clients-delete")
 
 ;; 출퇴근
-(server_get "/api/attendance/worker/:id" "handle-attendance-by-worker")
-(server_get "/api/attendance/date/:date" "handle-attendance-by-date")
-(server_post "/api/attendance" "handle-attendance-create")
-(server_put "/api/attendance/:id" "handle-attendance-update")
-(server_get "/api/attendance/sum" "handle-attendance-sum")
+(server-get "/api/attendance/worker/:id" "handle-attendance-by-worker")
+(server-get "/api/attendance/date/:date" "handle-attendance-by-date")
+(server-post "/api/attendance" "handle-attendance-create")
+(server-put "/api/attendance/:id" "handle-attendance-update")
+(server-get "/api/attendance/sum" "handle-attendance-sum")
 
 ;; 계약
-(server_get "/api/assignments" "handle-assignments-list")
-(server_get "/api/assignments/risk" "handle-assignments-risk")
-(server_get "/api/assignments/worker/:id" "handle-assignments-by-worker")
-(server_get "/api/assignments/client/:id" "handle-assignments-by-client")
-(server_post "/api/assignments" "handle-assignments-create")
-(server_put "/api/assignments/:id" "handle-assignments-update")
-(server_post "/api/assignments/:id/terminate" "handle-assignments-terminate")
+(server-get "/api/assignments" "handle-assignments-list")
+(server-get "/api/assignments/risk" "handle-assignments-risk")
+(server-get "/api/assignments/worker/:id" "handle-assignments-by-worker")
+(server-get "/api/assignments/client/:id" "handle-assignments-by-client")
+(server-post "/api/assignments" "handle-assignments-create")
+(server-put "/api/assignments/:id" "handle-assignments-update")
+(server-post "/api/assignments/:id/terminate" "handle-assignments-terminate")
 
 ;; 파견 배정
-(server_get "/api/dispatches" "handle-dispatches-today")
-(server_get "/api/dispatches/range" "handle-dispatches-range")
-(server_get "/api/dispatches/stats" "handle-dispatches-stats")
-(server_get "/api/dispatches/workers-available" "handle-workers-available")
-(server_post "/api/dispatches" "handle-dispatches-create")
-(server_put "/api/dispatches/:id" "handle-dispatches-update")
-(server_post "/api/dispatches/:id/status" "handle-dispatches-status")
-(server_delete "/api/dispatches/:id" "handle-dispatches-delete")
+(server-get "/api/dispatches" "handle-dispatches-today")
+(server-get "/api/dispatches/range" "handle-dispatches-range")
+(server-get "/api/dispatches/stats" "handle-dispatches-stats")
+(server-get "/api/dispatches/workers-available" "handle-workers-available")
+(server-post "/api/dispatches" "handle-dispatches-create")
+(server-put "/api/dispatches/:id" "handle-dispatches-update")
+(server-post "/api/dispatches/:id/status" "handle-dispatches-status")
+(server-delete "/api/dispatches/:id" "handle-dispatches-delete")
 
 ;; 규정 준수
-(server_get "/api/compliance" "handle-compliance-summary")
+(server-get "/api/compliance" "handle-compliance-summary")
 
 ;; 급여
-(server_get "/api/payroll" "handle-payroll-list")
-(server_post "/api/payroll/calc" "handle-payroll-calc")
-(server_post "/api/payroll" "handle-payroll-save")
-(server_post "/api/payroll/:id/paid" "handle-payroll-paid")
+(server-get "/api/payroll" "handle-payroll-list")
+(server-post "/api/payroll/calc" "handle-payroll-calc")
+(server-post "/api/payroll" "handle-payroll-save")
+(server-post "/api/payroll/:id/paid" "handle-payroll-paid")
 
 ;; 구직자 API
-(server_get "/api/worker/me" "handle-worker-me-get")
-(server_put "/api/worker/me" "handle-worker-me-put")
-(server_get "/api/worker/dispatches/today" "handle-worker-dispatches-today")
-(server_get "/api/worker/dispatches/upcoming" "handle-worker-dispatches-upcoming")
-(server_post "/api/worker/dispatches/:id/accept" "handle-worker-dispatch-accept")
-(server_post "/api/worker/clock-in" "handle-worker-clock-in")
-(server_post "/api/worker/clock-out" "handle-worker-clock-out")
-(server_get "/api/worker/payroll/today" "handle-worker-payroll-today")
-(server_get "/api/worker/payroll/monthly" "handle-worker-payroll-monthly")
+(server-get "/api/worker/me" "handle-worker-me-get")
+(server-put "/api/worker/me" "handle-worker-me-put")
+(server-get "/api/worker/dispatches/today" "handle-worker-dispatches-today")
+(server-get "/api/worker/dispatches/upcoming" "handle-worker-dispatches-upcoming")
+(server-post "/api/worker/dispatches/:id/accept" "handle-worker-dispatch-accept")
+(server-post "/api/worker/clock-in" "handle-worker-clock-in")
+(server-post "/api/worker/clock-out" "handle-worker-clock-out")
+(server-get "/api/worker/payroll/today" "handle-worker-payroll-today")
+(server-get "/api/worker/payroll/monthly" "handle-worker-payroll-monthly")
 
 ;; 현장 소장 API
-(server_get  "/api/site-manager/me"                      "handle-site-manager-me-get")
-(server_put  "/api/site-manager/me"                      "handle-site-manager-me-put")
-(server_get  "/api/site-manager/clients"                 "handle-site-manager-clients")
-(server_get  "/api/site-manager/dispatches/today"        "handle-site-manager-dispatches-today")
-(server_get  "/api/site-manager/attendance/today"        "handle-site-manager-attendance-today")
-(server_post "/api/site-manager/attendance/:id/confirm"  "handle-site-manager-attendance-confirm")
-(server_get  "/api/site-manager/stats"                   "handle-site-manager-stats")
+(server-get  "/api/site-manager/me"                      "handle-site-manager-me-get")
+(server-put  "/api/site-manager/me"                      "handle-site-manager-me-put")
+(server-get  "/api/site-manager/clients"                 "handle-site-manager-clients")
+(server-get  "/api/site-manager/dispatches/today"        "handle-site-manager-dispatches-today")
+(server-get  "/api/site-manager/attendance/today"        "handle-site-manager-attendance-today")
+(server-post "/api/site-manager/attendance/:id/confirm"  "handle-site-manager-attendance-confirm")
+(server-get  "/api/site-manager/stats"                   "handle-site-manager-stats")
 
 ;; 본사 관리용 (소장 목록 + 거래처 연결)
-(server_get  "/api/admin/site-managers"                          "handle-site-manager-list")
-(server_post "/api/admin/site-managers/assign-client"            "handle-site-manager-assign-client")
-(server_delete "/api/admin/site-managers/:manager_id/clients/:client_id" "handle-site-manager-remove-client")
+(server-get  "/api/admin/site-managers"                          "handle-site-manager-list")
+(server-post "/api/admin/site-managers/assign-client"            "handle-site-manager-assign-client")
+(server-delete "/api/admin/site-managers/:manager_id/clients/:client_id" "handle-site-manager-remove-client")
 
 ;; ── 시작 ────────────────────────────────────────────
-(server_start 40105)
+(server-start 40105)
 (println "[dispatch] listening on port 40105")
