@@ -1,0 +1,47 @@
+;; lib/worker-dispatches.fl / dispatch-app/v2
+;; 구직자 전용 파견 조회 + 수락
+
+(defn worker-dispatches-today [$db $worker-id $date]
+  (db-query $db
+    "SELECT d.*,
+            c.name as client_name, c.address as client_address, c.contact as client_contact
+     FROM dispatches d
+     JOIN clients c ON d.client_id=c.id
+     WHERE d.worker_id=? AND d.dispatch_date=?
+     ORDER BY d.created_at DESC"
+    [$worker-id $date]))
+
+(defn worker-dispatches-upcoming [$db $worker-id]
+  (db-query $db
+    "SELECT d.*,
+            c.name as client_name, c.address as client_address
+     FROM dispatches d
+     JOIN clients c ON d.client_id=c.id
+     WHERE d.worker_id=? AND d.dispatch_date >= date('now','localtime')
+       AND d.status != 'cancelled'
+     ORDER BY d.dispatch_date ASC
+     LIMIT 10"
+    [$worker-id]))
+
+(defn worker-dispatches-history [$db $worker-id $from $to]
+  (db-query $db
+    "SELECT d.*,
+            c.name as client_name,
+            a.check_in, a.check_out, a.actual_hours, a.overtime_hours
+     FROM dispatches d
+     JOIN clients c ON d.client_id=c.id
+     LEFT JOIN attendance a ON a.dispatch_id=d.id
+     WHERE d.worker_id=? AND d.dispatch_date>=? AND d.dispatch_date<=?
+     ORDER BY d.dispatch_date DESC"
+    [$worker-id $from $to]))
+
+(defn worker-dispatch-accept [$db $dispatch-id $worker-id]
+  (let [[$rows (db-query $db
+    "SELECT * FROM dispatches WHERE id=? AND worker_id=? AND status='pending'" [$dispatch-id $worker-id])]]
+    (if (= (length $rows) 0)
+      {:ok false :error "dispatch not found or not pending"}
+      (do
+        (db-exec $db
+          "UPDATE dispatches SET status='confirmed', updated_at=datetime('now','localtime') WHERE id=?"
+          [$dispatch-id])
+        {:ok true}))))

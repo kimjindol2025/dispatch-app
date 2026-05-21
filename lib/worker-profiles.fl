@@ -1,0 +1,53 @@
+;; lib/worker-profiles.fl / dispatch-app/v2
+;; 구직자 프로필 CRUD
+
+(defn worker-profile-by-sub [$db $sub]
+  (let [[$rows (db-query $db
+    "SELECT * FROM worker_profiles WHERE user_sub=?" [$sub])]]
+    (if (> (length $rows) 0) (nth $rows 0) nil)))
+
+(defn worker-profile-by-id [$db $id]
+  (let [[$rows (db-query $db
+    "SELECT * FROM worker_profiles WHERE id=?" [$id])]]
+    (if (> (length $rows) 0) (nth $rows 0) nil)))
+
+(defn worker-profile-list [$db]
+  (db-query $db
+    "SELECT * FROM worker_profiles ORDER BY name" []))
+
+(defn worker-profile-create [$db $sub $data]
+  (db-exec $db
+    "INSERT INTO worker_profiles (user_sub,name,birth_date,gender,phone,bank_name,bank_account,skill_category,experience_years,hourly_rate,memo)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)"
+    [$sub
+     (get $data "name")
+     (get $data "birth_date")
+     (get $data "gender")
+     (get $data "phone")
+     (get $data "bank_name")
+     (get $data "bank_account")
+     (get $data "skill_category")
+     (or (get $data "experience_years") 0)
+     (or (get $data "hourly_rate") 0)
+     (get $data "memo")]))
+
+(defn worker-profile-update [$db $sub $data]
+  (db-exec $db
+    "UPDATE worker_profiles SET name=?,birth_date=?,gender=?,phone=?,bank_name=?,bank_account=?,skill_category=?,experience_years=?,hourly_rate=?,memo=?,updated_at=datetime('now','localtime') WHERE user_sub=?"
+    [(get $data "name")
+     (get $data "birth_date")
+     (get $data "gender")
+     (get $data "phone")
+     (get $data "bank_name")
+     (get $data "bank_account")
+     (get $data "skill_category")
+     (or (get $data "experience_years") 0)
+     (or (get $data "hourly_rate") 0)
+     (get $data "memo")
+     $sub]))
+
+(defn worker-profile-upsert [$db $sub $data]
+  (let [[$existing (worker-profile-by-sub $db $sub)]]
+    (if (nil? $existing)
+      (worker-profile-create $db $sub $data)
+      (worker-profile-update $db $sub $data))))

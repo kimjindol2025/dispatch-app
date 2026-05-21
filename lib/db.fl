@@ -77,4 +77,51 @@
   ;; 인덱스
   (db-exec $db "CREATE INDEX IF NOT EXISTS idx_dispatches_date ON dispatches(dispatch_date)" [])
   (db-exec $db "CREATE INDEX IF NOT EXISTS idx_dispatches_client ON dispatches(client_id, dispatch_date)" [])
-  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_dispatches_worker ON dispatches(worker_id, dispatch_date)" []))
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_dispatches_worker ON dispatches(worker_id, dispatch_date)" [])
+
+  ;; 구직자 프로필 (dclub-auth sub과 연동)
+  (db-exec $db "CREATE TABLE IF NOT EXISTS worker_profiles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_sub TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    birth_date TEXT,
+    gender TEXT,
+    phone TEXT,
+    bank_name TEXT,
+    bank_account TEXT,
+    skill_category TEXT,
+    experience_years INTEGER DEFAULT 0,
+    trust_score INTEGER DEFAULT 100,
+    hourly_rate INTEGER DEFAULT 0,
+    status TEXT DEFAULT 'active',
+    memo TEXT,
+    created_at TEXT DEFAULT (datetime('now','localtime')),
+    updated_at TEXT DEFAULT (datetime('now','localtime'))
+  )" [])
+
+  ;; 근로계약서 템플릿
+  (db-exec $db "CREATE TABLE IF NOT EXISTS contract_templates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    risk_level TEXT NOT NULL DEFAULT 'low',
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    clauses_json TEXT,
+    is_active INTEGER DEFAULT 1,
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )" [])
+
+  ;; dispatches 컬럼 추가 (ALTER TABLE — 이미 있으면 무시)
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN start_time TEXT" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN end_time TEXT" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN risk_level TEXT DEFAULT 'low'" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN description TEXT" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN contract_template_id INTEGER" []) (fn [$e] nil))
+
+  ;; attendance 컬럼 추가
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN dispatch_id INTEGER" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN clock_in_gps TEXT" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN clock_out_gps TEXT" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN actual_hours REAL DEFAULT 0" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN overtime_hours REAL DEFAULT 0" []) (fn [$e] nil))
+
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_worker_profiles_sub ON worker_profiles(user_sub)" []))

@@ -13,12 +13,16 @@
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/assignments.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/compliance.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/dispatches.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/worker-profiles.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/worker-dispatches.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/worker-payroll.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-workers.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-clients.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-attendance.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-payroll.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-assignments.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-dispatches.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-worker.fl")
 
 ;; ── 부팅 ────────────────────────────────────────────
 (db-init $DB)
@@ -80,6 +84,17 @@
 (server_post "/api/payroll/calc" "handle-payroll-calc")
 (server_post "/api/payroll" "handle-payroll-save")
 (server_post "/api/payroll/:id/paid" "handle-payroll-paid")
+
+;; 구직자 API
+(server_get "/api/worker/me" "handle-worker-me-get")
+(server_put "/api/worker/me" "handle-worker-me-put")
+(server_get "/api/worker/dispatches/today" "handle-worker-dispatches-today")
+(server_get "/api/worker/dispatches/upcoming" "handle-worker-dispatches-upcoming")
+(server_post "/api/worker/dispatches/:id/accept" "handle-worker-dispatch-accept")
+(server_post "/api/worker/clock-in" "handle-worker-clock-in")
+(server_post "/api/worker/clock-out" "handle-worker-clock-out")
+(server_get "/api/worker/payroll/today" "handle-worker-payroll-today")
+(server_get "/api/worker/payroll/monthly" "handle-worker-payroll-monthly")
 
 ;; ── 시작 ────────────────────────────────────────────
 (server_start 40105)

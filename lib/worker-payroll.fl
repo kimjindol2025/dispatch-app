@@ -1,0 +1,58 @@
+;; lib/worker-payroll.fl / dispatch-app/v2
+;; 구직자 급여 조회 (일별/월별/초과근무)
+
+(defn worker-payroll-today [$db $worker-id $date]
+  (let [[$rows (db-query $db
+    "SELECT a.*, d.hours as planned_hours, d.amount as planned_amount,
+            c.name as client_name
+     FROM attendance a
+     LEFT JOIN dispatches d ON a.dispatch_id=d.id
+     LEFT JOIN clients c ON d.client_id=c.id
+     WHERE a.worker_id=? AND a.work_date=?"
+    [$worker-id $date])]]
+    (if (> (length $rows) 0) (nth $rows 0) nil)))
+
+(defn worker-payroll-monthly [$db $worker-id $year-month]
+  (let [[$from (str $year-month "-01")]
+        [$to (str $year-month "-31")]
+        [$rows (db-query $db
+    "SELECT
+       SUM(COALESCE(a.actual_hours, d.hours, 0)) as total_hours,
+       SUM(COALESCE(a.overtime_hours, 0)) as total_overtime,
+       COUNT(DISTINCT a.work_date) as work_days,
+       SUM(d.amount) as total_amount
+     FROM attendance a
+     LEFT JOIN dispatches d ON a.dispatch_id=d.id
+     WHERE a.worker_id=? AND a.work_date>=? AND a.work_date<=?"
+    [$worker-id $from $to])]]
+    (if (> (length $rows) 0) (nth $rows 0)
+      {:total_hours 0 :total_overtime 0 :work_days 0 :total_amount 0})))
+
+(defn worker-attendance-clock-in [$db $worker-id $dispatch-id $gps]
+  (let [[$existing (db-query $db
+    "SELECT id FROM attendance WHERE worker_id=? AND dispatch_id=? AND work_date=date('now','localtime')"
+    [$worker-id $dispatch-id])]]
+    (if (> (length $existing) 0)
+      {:ok false :error "already clocked in"}
+      (do
+        (db-exec $db
+          "INSERT INTO attendance (worker_id,dispatch_id,work_date,check_in,clock_in_gps)
+           VALUES (?,?,date('now','localtime'),time('now','localtime'),?)"
+          [$worker-id $dispatch-id $gps])
+        {:ok true}))))
+
+(defn worker-attendance-clock-out [$db $worker-id $dispatch-id $gps]
+  (let [[$rows (db-query $db
+    "SELECT id, check_in FROM attendance WHERE worker_id=? AND dispatch_id=? AND work_date=date('now','localtime') AND check_out IS NULL"
+    [$worker-id $dispatch-id])]]
+    (if (= (length $rows) 0)
+      {:ok false :error "no active clock-in found"}
+      (let [[$row (nth $rows 0)]
+            [$id (get $row "id")]]
+        (db-exec $db
+          "UPDATE attendance SET check_out=time('now','localtime'), clock_out_gps=?,
+           actual_hours=ROUND((julianday(datetime('now','localtime')) - julianday(datetime(work_date||' '||check_in)))*24 - (SELECT break_minutes/60.0 FROM attendance WHERE id=?), 2),
+           overtime_hours=MAX(0, ROUND((julianday(datetime('now','localtime')) - julianday(datetime(work_date||' '||check_in)))*24 - (SELECT break_minutes/60.0 FROM attendance WHERE id=?) - 8, 2))
+           WHERE id=?"
+          [$gps $id $id $id])
+        {:ok true}))))
