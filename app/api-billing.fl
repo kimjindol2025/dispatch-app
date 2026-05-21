@@ -1,0 +1,41 @@
+;; app/api-billing.fl / dispatch-app/v2
+;; 청구 관리 API (본사 관리자 전용)
+
+(defn handle-billing-list [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$month (or (get (get $req "query") "month") "")]]
+        (server-json (billing-list $DB $month))))))
+
+(defn handle-billing-upsert [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$body (get $req "body")]
+            [$client-id (get $body "client_id")]
+            [$month (get $body "month")]]
+        (if (or (nil? $client-id) (nil? $month))
+          (server-status 400 {:error "client_id and month required"})
+          (server-json (billing-upsert $DB $client-id $month)))))))
+
+(defn handle-billing-issue [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$id (get (get $req "params") "id")]]
+        (server-json (billing-issue $DB $id))))))
+
+(defn handle-billing-paid [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$id (get (get $req "params") "id")]]
+        (server-json (billing-paid $DB $id))))))
+
+(defn handle-billing-summary [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$month (or (get (get $req "query") "month") "")]]
+        (server-json (billing-monthly-summary $DB $month))))))

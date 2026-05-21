@@ -1,0 +1,77 @@
+;; lib/analytics.fl / dispatch-app/v2
+;; 운영 KPI + 월별 추이 분석
+
+(defn analytics-monthly-kpi [$db $month]
+  (let [[$from (str $month "-01")]
+        [$to (str $month "-31")]
+        [$rows (db-query $db
+    "SELECT
+       COUNT(DISTINCT d.id) as total_dispatches,
+       COUNT(DISTINCT CASE WHEN a.check_in IS NOT NULL THEN d.id END) as attended_dispatches,
+       COUNT(DISTINCT CASE WHEN a.check_in IS NULL THEN d.id END) as absent_dispatches,
+       COUNT(DISTINCT d.worker_id) as active_workers,
+       COUNT(DISTINCT d.client_id) as active_clients,
+       SUM(COALESCE(a.actual_hours, d.hours, 0)) as total_hours,
+       SUM(COALESCE(a.overtime_hours, 0)) as overtime_hours,
+       SUM(d.amount) as total_amount
+     FROM dispatches d
+     LEFT JOIN attendance a ON a.dispatch_id=d.id
+     WHERE d.dispatch_date>=? AND d.dispatch_date<=?
+       AND d.status != 'cancelled'"
+    [$from $to])]]
+    (if (> (length $rows) 0) (nth $rows 0)
+      {:total_dispatches 0 :attended_dispatches 0 :absent_dispatches 0
+       :active_workers 0 :active_clients 0 :total_hours 0 :overtime_hours 0 :total_amount 0})))
+
+(defn analytics-client-ranking [$db $month]
+  (let [[$from (str $month "-01")]
+        [$to (str $month "-31")]]
+    (db-query $db
+      "SELECT c.name as client_name, c.id as client_id,
+              COUNT(d.id) as dispatches,
+              SUM(COALESCE(a.actual_hours, d.hours, 0)) as hours,
+              SUM(d.amount) as amount
+       FROM clients c
+       LEFT JOIN dispatches d ON d.client_id=c.id
+         AND d.dispatch_date>=? AND d.dispatch_date<=? AND d.status != 'cancelled'
+       LEFT JOIN attendance a ON a.dispatch_id=d.id
+       GROUP BY c.id
+       ORDER BY amount DESC
+       LIMIT 10"
+      [$from $to])))
+
+(defn analytics-worker-ranking [$db $month]
+  (let [[$from (str $month "-01")]
+        [$to (str $month "-31")]]
+    (db-query $db
+      "SELECT w.name as worker_name, w.id as worker_id,
+              COALESCE(wp.trust_score, w.trust_score, 100) as trust_score,
+              COUNT(d.id) as dispatches,
+              SUM(COALESCE(a.actual_hours, d.hours, 0)) as hours,
+              COUNT(CASE WHEN a.check_in IS NULL THEN 1 END) as no_show_count
+       FROM workers w
+       LEFT JOIN worker_profiles wp ON wp.user_sub IS NOT NULL
+       LEFT JOIN dispatches d ON d.worker_id=w.id
+         AND d.dispatch_date>=? AND d.dispatch_date<=? AND d.status != 'cancelled'
+       LEFT JOIN attendance a ON a.dispatch_id=d.id
+       WHERE w.status='active'
+       GROUP BY w.id
+       ORDER BY dispatches DESC
+       LIMIT 10"
+      [$from $to])))
+
+(defn analytics-daily-trend [$db $month]
+  (let [[$from (str $month "-01")]
+        [$to (str $month "-31")]]
+    (db-query $db
+      "SELECT d.dispatch_date as date,
+              COUNT(d.id) as dispatches,
+              COUNT(CASE WHEN a.check_in IS NOT NULL THEN 1 END) as attended,
+              SUM(COALESCE(a.actual_hours, d.hours, 0)) as hours,
+              SUM(d.amount) as amount
+       FROM dispatches d
+       LEFT JOIN attendance a ON a.dispatch_id=d.id AND a.work_date=d.dispatch_date
+       WHERE d.dispatch_date>=? AND d.dispatch_date<=? AND d.status != 'cancelled'
+       GROUP BY d.dispatch_date
+       ORDER BY d.dispatch_date ASC"
+      [$from $to])))

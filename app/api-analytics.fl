@@ -1,0 +1,30 @@
+;; app/api-analytics.fl / dispatch-app/v2
+;; 분석 KPI API (본사 관리자 전용)
+
+(defn handle-analytics-kpi [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$month (or (get (get $req "query") "month") "")]]
+        (server-json (analytics-monthly-kpi $DB $month))))))
+
+(defn handle-analytics-clients [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$month (or (get (get $req "query") "month") "")]]
+        (server-json (analytics-client-ranking $DB $month))))))
+
+(defn handle-analytics-workers [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$month (or (get (get $req "query") "month") "")]]
+        (server-json (analytics-worker-ranking $DB $month))))))
+
+(defn handle-analytics-trend [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$month (or (get (get $req "query") "month") "")]]
+        (server-json (analytics-daily-trend $DB $month))))))

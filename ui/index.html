@@ -125,6 +125,9 @@ tr:hover td{background:#21262d}
   <button class="nav-tab" data-page="attendance">출퇴근</button>
   <button class="nav-tab" data-page="payroll">급여</button>
   <button class="nav-tab" data-page="sitemanagers">현장 소장</button>
+  <button class="nav-tab" data-page="billing">청구</button>
+  <button class="nav-tab" data-page="analytics">분석</button>
+  <button class="nav-tab" data-page="settings">설정</button>
   <div class="nav-right">
     <span class="nav-user" id="nav-user"></span>
     <button class="nav-logout" id="btn-logout">로그아웃</button>
@@ -171,7 +174,7 @@ tr:hover td{background:#21262d}
 <div id="page-workers" class="page">
   <div class="card">
     <div class="card-title">인력 목록 <button class="btn btn-primary btn-sm" id="worker-add-btn">+ 추가</button></div>
-    <table><thead><tr><th>이름</th><th>연락처</th><th>시급</th><th>은행</th><th>계좌</th><th>상태</th><th></th></tr></thead>
+    <table><thead><tr><th>이름</th><th>연락처</th><th>시급</th><th>신뢰도</th><th>은행</th><th>계좌</th><th>상태</th><th></th></tr></thead>
     <tbody id="workers-table"></tbody>
   </table></div>
 </div>
@@ -274,6 +277,86 @@ tr:hover td{background:#21262d}
     </div>
     <div id="sm-list-wrap">
       <div class="empty-state">데이터 로딩 중...</div>
+    </div>
+  </div>
+</div>
+
+<!-- 청구 관리 -->
+<div id="page-billing" class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+    <div style="display:flex;align-items:center;gap:0.5rem">
+      <label style="font-size:0.82rem;color:#8b949e">청구월</label>
+      <input type="month" id="billing-month" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.35rem 0.6rem;font-size:0.82rem">
+      <button class="btn btn-ghost btn-sm" id="billing-refresh-btn">조회</button>
+      <button class="btn btn-primary btn-sm" id="billing-calc-all-btn">일괄 청구계산</button>
+    </div>
+  </div>
+  <div class="stat-grid" id="billing-summary-row" style="margin-bottom:1rem">
+    <div class="stat"><div class="stat-num" id="bs-total-amount">-</div><div class="stat-label">총 청구액</div></div>
+    <div class="stat"><div class="stat-num" id="bs-paid-amount" style="color:#3fb950">-</div><div class="stat-label">수납 완료</div></div>
+    <div class="stat"><div class="stat-num" id="bs-issued-amount" style="color:#f0883e">-</div><div class="stat-label">발행 대기</div></div>
+    <div class="stat"><div class="stat-num" id="bs-draft-amount" style="color:#8b949e">-</div><div class="stat-label">초안</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">거래처별 청구 현황</div>
+    <table><thead><tr><th>거래처</th><th>배정수</th><th>근무시간</th><th>공급가</th><th>부가세</th><th>청구액</th><th>상태</th><th></th></tr></thead>
+    <tbody id="billing-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 분석 -->
+<div id="page-analytics" class="page">
+  <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem">
+    <label style="font-size:0.82rem;color:#8b949e">분석월</label>
+    <input type="month" id="analytics-month" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.35rem 0.6rem;font-size:0.82rem">
+    <button class="btn btn-ghost btn-sm" id="analytics-refresh-btn">분석 실행</button>
+  </div>
+  <div class="stat-grid" id="analytics-kpi-row" style="margin-bottom:1rem">
+    <div class="stat"><div class="stat-num" id="ak-dispatches">-</div><div class="stat-label">총 배정</div></div>
+    <div class="stat"><div class="stat-num" id="ak-attend-rate" style="color:#3fb950">-%</div><div class="stat-label">출근율</div></div>
+    <div class="stat"><div class="stat-num" id="ak-workers">-</div><div class="stat-label">활동 인력</div></div>
+    <div class="stat"><div class="stat-num" id="ak-amount">-</div><div class="stat-label">매출액</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="card">
+      <div class="card-title">거래처별 매출 순위</div>
+      <table><thead><tr><th>순위</th><th>거래처</th><th>배정</th><th>시간</th><th>매출</th></tr></thead>
+      <tbody id="analytics-clients-table"></tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-title">인력 활동 순위 <span style="font-size:0.72rem;color:#8b949e">(신뢰도 포함)</span></div>
+      <table><thead><tr><th>순위</th><th>인력</th><th>신뢰도</th><th>배정</th><th>미출근</th></tr></thead>
+      <tbody id="analytics-workers-table"></tbody></table>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <div class="card-title">일별 배정 추이</div>
+    <div id="analytics-trend-wrap" style="overflow-x:auto">
+      <table><thead><tr><th>날짜</th><th>배정</th><th>출근</th><th>시간</th><th>매출</th></tr></thead>
+      <tbody id="analytics-trend-table"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- 설정 -->
+<div id="page-settings" class="page">
+  <div class="card">
+    <div class="card-title">운영 기본값 설정</div>
+    <div style="max-width:480px">
+      <div class="field"><label>기본 시급 (원)</label><input id="cfg-hourly-rate" type="number" placeholder="10030" value="10030"></div>
+      <div class="field"><label>마진율 (%)</label><input id="cfg-margin" type="number" placeholder="15" value="15" min="0" max="100"></div>
+      <div class="field"><label>기본 근무시간 (h)</label><input id="cfg-hours" type="number" placeholder="8" value="8"></div>
+      <div class="field"><label>부가세율 (%)</label><input id="cfg-tax-rate" type="number" placeholder="10" value="10" min="0" max="30"></div>
+      <div class="msg ok" id="cfg-ok"></div>
+      <button class="btn btn-primary" id="cfg-save-btn">저장</button>
+      <p style="font-size:0.75rem;color:#8b949e;margin-top:0.75rem">* 설정값은 로컬에 저장됩니다. 새 배정 등록 시 자동 적용됩니다.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <div class="card-title">🚨 문제 대응 — 오늘 미출근 인력 <button class="btn btn-ghost btn-sm" id="problem-refresh-btn" style="margin-left:0.5rem">새로고침</button></div>
+    <div id="problem-list">
+      <div class="empty-state">로딩 중...</div>
     </div>
   </div>
 </div>
@@ -543,6 +626,9 @@ function bindNavEvents() {
       if (this.dataset.page === 'attendance')   loadAttendance();
       if (this.dataset.page === 'payroll')      loadPayroll();
       if (this.dataset.page === 'sitemanagers') loadSiteManagers();
+      if (this.dataset.page === 'billing')      { document.getElementById('billing-month').value = currentMonth(); loadBilling(); }
+      if (this.dataset.page === 'analytics')    { document.getElementById('analytics-month').value = currentMonth(); loadAnalytics(); }
+      if (this.dataset.page === 'settings')     { loadSettings(); loadProblemList(); }
     });
   });
 }
@@ -650,16 +736,21 @@ async function loadWorkers() {
   workers = await apiFetch('/api/workers').catch(() => []);
   const tb = document.getElementById('workers-table');
   if (!Array.isArray(workers) || !workers.length) {
-    tb.innerHTML = '<tr><td colspan="7" style="color:#8b949e;text-align:center;padding:1rem">인력 없음</td></tr>';
+    tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">인력 없음</td></tr>';
     return;
   }
-  tb.innerHTML = workers.map(w => `
-    <tr>
+  tb.innerHTML = workers.map(w => {
+    const ts = w.trust_score ?? 100;
+    const stars = ts >= 90 ? '⭐⭐⭐' : ts >= 70 ? '⭐⭐' : ts >= 50 ? '⭐' : '💀';
+    const tsColor = ts >= 90 ? '#3fb950' : ts >= 70 ? '#d29922' : '#f85149';
+    return `<tr>
       <td>${w.name}</td><td>${w.phone||'-'}</td><td>${fmtW(w.hourly_rate)}</td>
+      <td><span style="color:${tsColor}" title="신뢰도 ${ts}/100">${stars} ${ts}</span></td>
       <td>${w.bank_name||'-'}</td><td>${w.bank_account||'-'}</td>
       <td><span class="badge ${w.status==='active'?'badge-green':'badge-gray'}">${w.status==='active'?'재직':'퇴직'}</span></td>
       <td><button class="btn btn-ghost btn-sm" data-action="edit-worker" data-id="${w.id}">수정</button></td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 }
 
 document.getElementById('worker-add-btn').addEventListener('click', function() {
@@ -1180,6 +1271,177 @@ document.getElementById('sm-assign-save').addEventListener('click', async functi
   if (d.ok) { closeModal('modal-sm-assign'); loadSiteManagers(); }
   else { errEl.textContent = d.error || '연결 실패'; errEl.style.display='block'; }
 });
+
+// ── 청구 관리 ──────────────────────────────────────────
+function currentMonth() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+
+async function loadBilling() {
+  const month = document.getElementById('billing-month').value || currentMonth();
+  const [records, summary] = await Promise.all([
+    apiFetch('/api/billing?month=' + month).catch(() => []),
+    apiFetch('/api/billing/summary?month=' + month).catch(() => ({}))
+  ]);
+
+  // 요약 카드
+  document.getElementById('bs-total-amount').textContent  = fmtW(summary.total_amount || 0);
+  document.getElementById('bs-paid-amount').textContent   = fmtW(summary.paid_amount || 0);
+  document.getElementById('bs-issued-amount').textContent = fmtW(summary.issued_amount || 0);
+  document.getElementById('bs-draft-amount').textContent  = fmtW(summary.draft_amount || 0);
+
+  const statusLabel = {draft:'초안', issued:'발행됨', paid:'수납완료'};
+  const statusClass = {draft:'badge-gray', issued:'badge-blue', paid:'badge-green'};
+  const tb = document.getElementById('billing-table');
+  if (!Array.isArray(records) || !records.length) {
+    tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">청구 데이터 없음 — 일괄 청구계산을 실행하세요</td></tr>';
+    return;
+  }
+  tb.innerHTML = records.map(r => `<tr>
+    <td>${r.client_name||'-'}</td>
+    <td>${r.total_dispatches||0}</td>
+    <td>${Number(r.total_hours||0).toFixed(1)}h</td>
+    <td>${fmtW(r.subtotal)}</td>
+    <td>${fmtW(r.tax_amount)}</td>
+    <td><b>${fmtW(r.total_amount)}</b></td>
+    <td><span class="badge ${statusClass[r.status]||'badge-gray'}">${statusLabel[r.status]||r.status}</span></td>
+    <td>
+      ${r.status==='draft' ? `<button class="btn btn-ghost btn-sm" onclick="billingIssue(${r.id})">발행</button>` : ''}
+      ${r.status==='issued' ? `<button class="btn btn-ghost btn-sm" onclick="billingPaid(${r.id})">수납</button>` : ''}
+    </td>
+  </tr>`).join('');
+}
+
+async function billingCalcAll() {
+  const month = document.getElementById('billing-month').value || currentMonth();
+  const cs = await apiFetch('/api/clients').catch(() => []);
+  if (!Array.isArray(cs) || !cs.length) { alert('거래처 없음'); return; }
+  for (const c of cs) {
+    await apiFetch('/api/billing/calc', {method:'POST', body: JSON.stringify({client_id: c.id, month})}).catch(() => null);
+  }
+  await loadBilling();
+}
+
+async function billingIssue(id) {
+  await apiFetch(`/api/billing/${id}/issue`, {method:'POST'});
+  loadBilling();
+}
+async function billingPaid(id) {
+  await apiFetch(`/api/billing/${id}/paid`, {method:'POST'});
+  loadBilling();
+}
+
+document.getElementById('billing-refresh-btn').addEventListener('click', loadBilling);
+document.getElementById('billing-calc-all-btn').addEventListener('click', billingCalcAll);
+
+// ── 분석 ──────────────────────────────────────────────
+async function loadAnalytics() {
+  const month = document.getElementById('analytics-month').value || currentMonth();
+  const [kpi, clientRank, workerRank, trend] = await Promise.all([
+    apiFetch('/api/analytics/kpi?month=' + month).catch(() => ({})),
+    apiFetch('/api/analytics/clients?month=' + month).catch(() => []),
+    apiFetch('/api/analytics/workers?month=' + month).catch(() => []),
+    apiFetch('/api/analytics/trend?month=' + month).catch(() => [])
+  ]);
+
+  document.getElementById('ak-dispatches').textContent = kpi.total_dispatches || 0;
+  const total = kpi.total_dispatches || 0;
+  const attended = kpi.attended_dispatches || 0;
+  const rate = total > 0 ? Math.round(attended / total * 100) : 0;
+  document.getElementById('ak-attend-rate').textContent = rate + '%';
+  document.getElementById('ak-attend-rate').style.color = rate >= 90 ? '#3fb950' : rate >= 70 ? '#d29922' : '#f85149';
+  document.getElementById('ak-workers').textContent = kpi.active_workers || 0;
+  document.getElementById('ak-amount').textContent = fmtW(kpi.total_amount || 0);
+
+  const ctb = document.getElementById('analytics-clients-table');
+  ctb.innerHTML = Array.isArray(clientRank) && clientRank.length
+    ? clientRank.map((c,i) => `<tr>
+        <td>${i+1}</td><td>${c.client_name||'-'}</td>
+        <td>${c.dispatches||0}</td><td>${Number(c.hours||0).toFixed(1)}h</td>
+        <td><b>${fmtW(c.amount)}</b></td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" style="color:#8b949e;text-align:center;padding:1rem">데이터 없음</td></tr>';
+
+  const wtb = document.getElementById('analytics-workers-table');
+  wtb.innerHTML = Array.isArray(workerRank) && workerRank.length
+    ? workerRank.map((w,i) => {
+        const ts = w.trust_score ?? 100;
+        const stars = ts >= 90 ? '⭐⭐⭐' : ts >= 70 ? '⭐⭐' : ts >= 50 ? '⭐' : '💀';
+        const ns = w.no_show_count || 0;
+        return `<tr>
+          <td>${i+1}</td><td>${w.worker_name||'-'}</td>
+          <td title="${ts}/100">${stars}</td>
+          <td>${w.dispatches||0}</td>
+          <td style="color:${ns>0?'#f85149':'#3fb950'}">${ns > 0 ? ns + '회' : '-'}</td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="5" style="color:#8b949e;text-align:center;padding:1rem">데이터 없음</td></tr>';
+
+  const ttb = document.getElementById('analytics-trend-table');
+  ttb.innerHTML = Array.isArray(trend) && trend.length
+    ? trend.map(r => `<tr>
+        <td>${r.date}</td><td>${r.dispatches||0}</td>
+        <td>${r.attended||0}</td><td>${Number(r.hours||0).toFixed(1)}h</td>
+        <td>${fmtW(r.amount)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" style="color:#8b949e;text-align:center;padding:1rem">데이터 없음</td></tr>';
+}
+
+document.getElementById('analytics-refresh-btn').addEventListener('click', loadAnalytics);
+
+// ── 설정 ──────────────────────────────────────────────
+function loadSettings() {
+  document.getElementById('cfg-hourly-rate').value = localStorage.getItem('cfg_hourly_rate') || '10030';
+  document.getElementById('cfg-margin').value      = localStorage.getItem('cfg_margin') || '15';
+  document.getElementById('cfg-hours').value       = localStorage.getItem('cfg_hours') || '8';
+  document.getElementById('cfg-tax-rate').value    = localStorage.getItem('cfg_tax_rate') || '10';
+}
+
+document.getElementById('cfg-save-btn').addEventListener('click', function() {
+  localStorage.setItem('cfg_hourly_rate', document.getElementById('cfg-hourly-rate').value);
+  localStorage.setItem('cfg_margin',      document.getElementById('cfg-margin').value);
+  localStorage.setItem('cfg_hours',       document.getElementById('cfg-hours').value);
+  localStorage.setItem('cfg_tax_rate',    document.getElementById('cfg-tax-rate').value);
+  const ok = document.getElementById('cfg-ok');
+  ok.textContent = '✅ 설정 저장됨';
+  ok.style.display = 'block';
+  setTimeout(() => ok.style.display = 'none', 2000);
+});
+
+async function loadProblemList() {
+  const t = today();
+  const data = await apiFetch('/api/dispatches/absent?date=' + t).catch(() => ({absent:[]}));
+  const list = (data && data.absent) ? data.absent : [];
+  const el = document.getElementById('problem-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state" style="color:#3fb950">✅ 미출근 인력 없음</div>';
+    return;
+  }
+  el.innerHTML = list.map(a => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0;border-bottom:1px solid #21262d">
+      <div>
+        <b>${a.worker_name||'-'}</b>
+        <span style="color:#8b949e;font-size:0.78rem;margin-left:0.5rem">${a.client_name||'-'}</span>
+        ${a.start_time ? '<span style="color:#8b949e;font-size:0.75rem;margin-left:0.3rem">예정 ' + a.start_time + '</span>' : ''}
+      </div>
+      <div style="display:flex;gap:0.5rem">
+        <a href="tel:${a.worker_phone||''}" class="btn btn-ghost btn-sm">📞 재연락</a>
+        <button class="btn btn-ghost btn-sm" onclick="markNoShow(${a.dispatch_id})">❌ 미출근</button>
+      </div>
+    </div>`).join('');
+}
+
+async function markNoShow(dispatchId) {
+  if (!confirm('미출근 처리하시겠습니까? (신뢰도가 감소합니다)')) return;
+  await apiFetch(`/api/dispatches/${dispatchId}/status`, {
+    method: 'POST',
+    body: JSON.stringify({status: 'cancelled', memo: '무단결근'})
+  });
+  loadProblemList();
+}
+
+document.getElementById('problem-refresh-btn').addEventListener('click', loadProblemList);
 
 // ── 공통 모달 닫기 바인딩 ──────────────────────────────
 function bindModalEvents() {

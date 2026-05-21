@@ -26,6 +26,10 @@
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/site-managers.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/site-manager-dispatches.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-site-manager.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/billing.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-billing.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/analytics.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-analytics.fl")
 
 ;; ── 부팅 ────────────────────────────────────────────
 (db-init $DB)
@@ -141,6 +145,19 @@
 (server-get  "/api/admin/site-managers"                          "handle-site-manager-list")
 (server-post "/api/admin/site-managers/assign-client"            "handle-site-manager-assign-client")
 (server-delete "/api/admin/site-managers/:manager_id/clients/:client_id" "handle-site-manager-remove-client")
+
+;; 청구 관리
+(server-get  "/api/billing"                "handle-billing-list")
+(server-post "/api/billing/calc"           "handle-billing-upsert")
+(server-post "/api/billing/:id/issue"      "handle-billing-issue")
+(server-post "/api/billing/:id/paid"       "handle-billing-paid")
+(server-get  "/api/billing/summary"        "handle-billing-summary")
+
+;; 분석 KPI
+(server-get  "/api/analytics/kpi"          "handle-analytics-kpi")
+(server-get  "/api/analytics/clients"      "handle-analytics-clients")
+(server-get  "/api/analytics/workers"      "handle-analytics-workers")
+(server-get  "/api/analytics/trend"        "handle-analytics-trend")
 
 ;; ── 시작 ────────────────────────────────────────────
 (server-start 40105)

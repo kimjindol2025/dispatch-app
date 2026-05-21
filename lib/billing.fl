@@ -1,0 +1,93 @@
+;; lib/billing.fl / dispatch-app/v2
+;; 거래처 청구 관리 (세금계산서 생성/조회/확정)
+
+(defn billing-list [$db $month]
+  (db-query $db
+    "SELECT b.*, c.name as client_name, c.contact as client_contact
+     FROM billing_records b
+     LEFT JOIN clients c ON b.client_id=c.id
+     WHERE b.billing_month=?
+     ORDER BY c.name ASC"
+    [$month]))
+
+(defn billing-by-client [$db $client-id $month]
+  (let [[$rows (db-query $db
+    "SELECT b.*, c.name as client_name
+     FROM billing_records b
+     LEFT JOIN clients c ON b.client_id=c.id
+     WHERE b.client_id=? AND b.billing_month=?"
+    [$client-id $month])]]
+    (if (> (length $rows) 0) (nth $rows 0) nil)))
+
+(defn billing-calc-from-dispatches [$db $client-id $month]
+  (let [[$from (str $month "-01")]
+        [$to (str $month "-31")]
+        [$rows (db-query $db
+    "SELECT COUNT(*) as total_dispatches,
+            SUM(COALESCE(a.actual_hours, d.hours, 0)) as total_hours,
+            SUM(d.amount) as subtotal
+     FROM dispatches d
+     LEFT JOIN attendance a ON a.dispatch_id=d.id
+     WHERE d.client_id=?
+       AND d.dispatch_date>=? AND d.dispatch_date<=?
+       AND d.status != 'cancelled'"
+    [$client-id $from $to])]]
+    (if (> (length $rows) 0) (nth $rows 0)
+      {:total_dispatches 0 :total_hours 0 :subtotal 0})))
+
+(defn billing-upsert [$db $client-id $month]
+  (let [[$calc (billing-calc-from-dispatches $db $client-id $month)]
+        [$subtotal (or (get $calc "subtotal") 0)]
+        [$tax (int (* $subtotal 0.1))]
+        [$total (+ $subtotal $tax)]
+        [$dispatches (or (get $calc "total_dispatches") 0)]
+        [$hours (or (get $calc "total_hours") 0)]
+        [$existing (billing-by-client $db $client-id $month)]]
+    (if (nil? $existing)
+      (do
+        (db-exec $db
+          "INSERT INTO billing_records (client_id,billing_month,total_dispatches,total_hours,subtotal,tax_amount,total_amount)
+           VALUES (?,?,?,?,?,?,?)"
+          [$client-id $month $dispatches $hours $subtotal $tax $total])
+        {:ok true :action "created"})
+      (do
+        (db-exec $db
+          "UPDATE billing_records
+           SET total_dispatches=?, total_hours=?, subtotal=?, tax_amount=?, total_amount=?,
+               updated_at=datetime('now','localtime')
+           WHERE client_id=? AND billing_month=? AND status='draft'"
+          [$dispatches $hours $subtotal $tax $total $client-id $month])
+        {:ok true :action "updated"}))))
+
+(defn billing-issue [$db $id]
+  (db-exec $db
+    "UPDATE billing_records SET status='issued', issued_at=datetime('now','localtime'),
+     updated_at=datetime('now','localtime')
+     WHERE id=? AND status='draft'"
+    [$id])
+  {:ok true})
+
+(defn billing-paid [$db $id]
+  (db-exec $db
+    "UPDATE billing_records SET status='paid', paid_at=datetime('now','localtime'),
+     updated_at=datetime('now','localtime')
+     WHERE id=? AND status='issued'"
+    [$id])
+  {:ok true})
+
+(defn billing-monthly-summary [$db $month]
+  (let [[$rows (db-query $db
+    "SELECT
+       COUNT(*) as total_clients,
+       SUM(subtotal) as total_subtotal,
+       SUM(tax_amount) as total_tax,
+       SUM(total_amount) as total_amount,
+       SUM(CASE WHEN status='paid' THEN total_amount ELSE 0 END) as paid_amount,
+       SUM(CASE WHEN status='draft' THEN total_amount ELSE 0 END) as draft_amount,
+       SUM(CASE WHEN status='issued' THEN total_amount ELSE 0 END) as issued_amount
+     FROM billing_records
+     WHERE billing_month=?"
+    [$month])]]
+    (if (> (length $rows) 0) (nth $rows 0)
+      {:total_clients 0 :total_subtotal 0 :total_tax 0 :total_amount 0
+       :paid_amount 0 :draft_amount 0 :issued_amount 0})))
