@@ -1,0 +1,44 @@
+;; lib/payroll.fl — 급여 계산 + 지급 기록
+
+(defn payroll-calc [$db $worker-id $from $to]
+  (let [[$worker (workers-get $db $worker-id)]
+        [$summary (attendance-sum $db $worker-id $from $to)]
+        [$hours (get $summary "total_hours")]
+        [$rate (get $worker "hourly_rate")]
+        [$gross (round (* (or $hours 0) (or $rate 0)))]
+        [$deduction (round (* $gross 0.033))]
+        [$net (- $gross $deduction)]]
+    {:worker_id $worker-id
+     :worker_name (get $worker "name")
+     :period_start $from
+     :period_end $to
+     :work_days (get $summary "work_days")
+     :total_hours (or $hours 0)
+     :gross_pay $gross
+     :deduction $deduction
+     :net_pay $net}))
+
+(defn payroll-save [$db $data]
+  (db-exec $db
+    "INSERT INTO payroll (worker_id,period_start,period_end,total_hours,gross_pay,deduction,net_pay,status,memo)
+     VALUES (?,?,?,?,?,?,?,?,?)"
+    [(get $data "worker_id")
+     (get $data "period_start")
+     (get $data "period_end")
+     (get $data "total_hours")
+     (get $data "gross_pay")
+     (get $data "deduction")
+     (get $data "net_pay")
+     "pending"
+     (get $data "memo")]))
+
+(defn payroll-list [$db]
+  (db-query $db
+    "SELECT p.*, w.name as worker_name
+     FROM payroll p JOIN workers w ON p.worker_id=w.id
+     ORDER BY p.created_at DESC LIMIT 100" []))
+
+(defn payroll-mark-paid [$db $id]
+  (db-exec $db
+    "UPDATE payroll SET status='paid', paid_at=datetime('now','localtime') WHERE id=?"
+    [$id]))

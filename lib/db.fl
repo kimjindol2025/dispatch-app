@@ -1,0 +1,61 @@
+;; lib/db.fl — SQLite 스키마 초기화
+
+(defn db-init [$db]
+  (db-exec $db "CREATE TABLE IF NOT EXISTS clients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    contact TEXT,
+    address TEXT,
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )" [])
+
+  (db-exec $db "CREATE TABLE IF NOT EXISTS workers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    phone TEXT,
+    id_number TEXT,
+    bank_name TEXT,
+    bank_account TEXT,
+    hourly_rate INTEGER DEFAULT 0,
+    status TEXT DEFAULT 'active',
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )" [])
+
+  (db-exec $db "CREATE TABLE IF NOT EXISTS assignments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    worker_id INTEGER NOT NULL,
+    client_id INTEGER NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT,
+    hourly_rate INTEGER DEFAULT 0,
+    status TEXT DEFAULT 'active',
+    memo TEXT,
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )" [])
+
+  (db-exec $db "CREATE TABLE IF NOT EXISTS attendance (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    worker_id INTEGER NOT NULL,
+    assignment_id INTEGER,
+    work_date TEXT NOT NULL,
+    check_in TEXT,
+    check_out TEXT,
+    break_minutes INTEGER DEFAULT 0,
+    memo TEXT,
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )" [])
+
+  (db-exec $db "CREATE TABLE IF NOT EXISTS payroll (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    worker_id INTEGER NOT NULL,
+    period_start TEXT NOT NULL,
+    period_end TEXT NOT NULL,
+    total_hours REAL DEFAULT 0,
+    gross_pay INTEGER DEFAULT 0,
+    deduction INTEGER DEFAULT 0,
+    net_pay INTEGER DEFAULT 0,
+    paid_at TEXT,
+    status TEXT DEFAULT 'pending',
+    memo TEXT,
+    created_at TEXT DEFAULT (datetime('now','localtime'))
+  )" []))

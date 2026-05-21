@@ -1,0 +1,57 @@
+;; lib/attendance.fl — 출퇴근 기록
+
+(defn attendance-list-by-worker [$db $worker-id]
+  (db-query $db
+    "SELECT a.*, c.name as client_name
+     FROM attendance a
+     LEFT JOIN assignments s ON a.assignment_id=s.id
+     LEFT JOIN clients c ON s.client_id=c.id
+     WHERE a.worker_id=?
+     ORDER BY a.work_date DESC LIMIT 60"
+    [$worker-id]))
+
+(defn attendance-list-by-date [$db $date]
+  (db-query $db
+    "SELECT a.*, w.name as worker_name, c.name as client_name
+     FROM attendance a
+     JOIN workers w ON a.worker_id=w.id
+     LEFT JOIN assignments s ON a.assignment_id=s.id
+     LEFT JOIN clients c ON s.client_id=c.id
+     WHERE a.work_date=?
+     ORDER BY w.name ASC"
+    [$date]))
+
+(defn attendance-create [$db $data]
+  (db-exec $db
+    "INSERT INTO attendance (worker_id,assignment_id,work_date,check_in,check_out,break_minutes,memo)
+     VALUES (?,?,?,?,?,?,?)"
+    [(get $data "worker_id")
+     (get $data "assignment_id")
+     (get $data "work_date")
+     (get $data "check_in")
+     (get $data "check_out")
+     (get $data "break_minutes")
+     (get $data "memo")]))
+
+(defn attendance-update [$db $id $data]
+  (db-exec $db
+    "UPDATE attendance SET check_in=?,check_out=?,break_minutes=?,memo=? WHERE id=?"
+    [(get $data "check_in")
+     (get $data "check_out")
+     (get $data "break_minutes")
+     (get $data "memo")
+     $id]))
+
+(defn attendance-sum [$db $worker-id $from $to]
+  (let [[$rows (db-query $db
+    "SELECT
+       COUNT(*) as work_days,
+       SUM(
+         CAST((strftime('%s',check_out)-strftime('%s',check_in))/3600.0 AS REAL)
+         - break_minutes/60.0
+       ) as total_hours
+     FROM attendance
+     WHERE worker_id=? AND work_date>=? AND work_date<=?
+       AND check_in IS NOT NULL AND check_out IS NOT NULL"
+    [$worker-id $from $to])]]
+    (if (> (length $rows) 0) (nth $rows 0) {:work_days 0 :total_hours 0})))

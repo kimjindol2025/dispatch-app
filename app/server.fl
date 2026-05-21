@@ -1,0 +1,58 @@
+;; app/server.fl — 파견업 관리 시스템
+;; port: 40105 / stack: FreeLang v11
+
+;; DB를 먼저 정의해야 핸들러 스코프에서 접근 가능
+(define DB {:type "sqlite" :path "/tmp/dispatch-app.db"})
+
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/db.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/workers.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/clients.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/attendance.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/payroll.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-workers.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-clients.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-attendance.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-payroll.fl")
+
+;; ── 부팅 ────────────────────────────────────────────
+(db-init $DB)
+(println "[dispatch] db ready")
+
+;; ── UI ──────────────────────────────────────────────
+(defn handle-index [$req]
+  (let [[$html (file_read "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/ui/index.html")]]
+    (server_html $html)))
+
+;; ── 라우트 ──────────────────────────────────────────
+(server_get "/" "handle-index")
+
+;; 인력
+(server_get "/api/workers" "handle-workers-list")
+(server_get "/api/workers/:id" "handle-workers-get")
+(server_post "/api/workers" "handle-workers-create")
+(server_put "/api/workers/:id" "handle-workers-update")
+(server_delete "/api/workers/:id" "handle-workers-delete")
+
+;; 거래처
+(server_get "/api/clients" "handle-clients-list")
+(server_get "/api/clients/:id" "handle-clients-get")
+(server_post "/api/clients" "handle-clients-create")
+(server_put "/api/clients/:id" "handle-clients-update")
+(server_delete "/api/clients/:id" "handle-clients-delete")
+
+;; 출퇴근
+(server_get "/api/attendance/worker/:id" "handle-attendance-by-worker")
+(server_get "/api/attendance/date/:date" "handle-attendance-by-date")
+(server_post "/api/attendance" "handle-attendance-create")
+(server_put "/api/attendance/:id" "handle-attendance-update")
+(server_get "/api/attendance/sum" "handle-attendance-sum")
+
+;; 급여
+(server_get "/api/payroll" "handle-payroll-list")
+(server_post "/api/payroll/calc" "handle-payroll-calc")
+(server_post "/api/payroll" "handle-payroll-save")
+(server_post "/api/payroll/:id/paid" "handle-payroll-paid")
+
+;; ── 시작 ────────────────────────────────────────────
+(server_start 40105)
+(println "[dispatch] listening on port 40105")

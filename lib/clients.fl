@@ -1,0 +1,26 @@
+;; lib/clients.fl — 거래처 CRUD
+
+(defn clients-list [$db]
+  (db-query $db "SELECT * FROM clients ORDER BY name ASC" []))
+
+(defn clients-get [$db $id]
+  (let [[$rows (db-query $db "SELECT * FROM clients WHERE id=?" [$id])]]
+    (if (> (length $rows) 0) (nth $rows 0) nil)))
+
+(defn clients-create [$db $data]
+  (db-exec $db
+    "INSERT INTO clients (name,contact,address) VALUES (?,?,?)"
+    [(get $data "name")
+     (get $data "contact")
+     (get $data "address")]))
+
+(defn clients-update [$db $id $data]
+  (db-exec $db
+    "UPDATE clients SET name=?,contact=?,address=? WHERE id=?"
+    [(get $data "name")
+     (get $data "contact")
+     (get $data "address")
+     $id]))
+
+(defn clients-delete [$db $id]
+  (db-exec $db "DELETE FROM clients WHERE id=?" [$id]))
