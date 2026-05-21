@@ -23,6 +23,9 @@
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-assignments.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-dispatches.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-worker.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/site-managers.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/site-manager-dispatches.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-site-manager.fl")
 
 ;; ── 부팅 ────────────────────────────────────────────
 (db-init $DB)
@@ -95,6 +98,20 @@
 (server_post "/api/worker/clock-out" "handle-worker-clock-out")
 (server_get "/api/worker/payroll/today" "handle-worker-payroll-today")
 (server_get "/api/worker/payroll/monthly" "handle-worker-payroll-monthly")
+
+;; 현장 소장 API
+(server_get  "/api/site-manager/me"                      "handle-site-manager-me-get")
+(server_put  "/api/site-manager/me"                      "handle-site-manager-me-put")
+(server_get  "/api/site-manager/clients"                 "handle-site-manager-clients")
+(server_get  "/api/site-manager/dispatches/today"        "handle-site-manager-dispatches-today")
+(server_get  "/api/site-manager/attendance/today"        "handle-site-manager-attendance-today")
+(server_post "/api/site-manager/attendance/:id/confirm"  "handle-site-manager-attendance-confirm")
+(server_get  "/api/site-manager/stats"                   "handle-site-manager-stats")
+
+;; 본사 관리용 (소장 목록 + 거래처 연결)
+(server_get  "/api/admin/site-managers"                          "handle-site-manager-list")
+(server_post "/api/admin/site-managers/assign-client"            "handle-site-manager-assign-client")
+(server_delete "/api/admin/site-managers/:manager_id/clients/:client_id" "handle-site-manager-remove-client")
 
 ;; ── 시작 ────────────────────────────────────────────
 (server_start 40105)

@@ -111,17 +111,45 @@
   )" [])
 
   ;; dispatches 컬럼 추가 (ALTER TABLE — 이미 있으면 무시)
-  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN start_time TEXT" []) (fn [$e] nil))
-  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN end_time TEXT" []) (fn [$e] nil))
-  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN risk_level TEXT DEFAULT 'low'" []) (fn [$e] nil))
-  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN description TEXT" []) (fn [$e] nil))
-  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN contract_template_id INTEGER" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN start_time TEXT" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN end_time TEXT" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN risk_level TEXT DEFAULT 'low'" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN description TEXT" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN contract_template_id INTEGER" []) (catch e nil))
 
   ;; attendance 컬럼 추가
-  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN dispatch_id INTEGER" []) (fn [$e] nil))
-  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN clock_in_gps TEXT" []) (fn [$e] nil))
-  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN clock_out_gps TEXT" []) (fn [$e] nil))
-  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN actual_hours REAL DEFAULT 0" []) (fn [$e] nil))
-  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN overtime_hours REAL DEFAULT 0" []) (fn [$e] nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN dispatch_id INTEGER" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN clock_in_gps TEXT" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN clock_out_gps TEXT" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN actual_hours REAL DEFAULT 0" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN overtime_hours REAL DEFAULT 0" []) (catch e nil))
 
-  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_worker_profiles_sub ON worker_profiles(user_sub)" []))
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_worker_profiles_sub ON worker_profiles(user_sub)" [])
+
+  ;; 현장 소장 프로필 (dclub-auth sub과 연동)
+  (db-exec $db "CREATE TABLE IF NOT EXISTS site_managers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_sub TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    phone TEXT,
+    status TEXT DEFAULT 'active',
+    created_at TEXT DEFAULT (datetime('now','localtime')),
+    updated_at TEXT DEFAULT (datetime('now','localtime'))
+  )" [])
+
+  ;; 소장-거래처 연결 (N:M)
+  (db-exec $db "CREATE TABLE IF NOT EXISTS site_manager_clients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_manager_id INTEGER NOT NULL,
+    client_id INTEGER NOT NULL,
+    assigned_at TEXT DEFAULT (datetime('now','localtime')),
+    status TEXT DEFAULT 'active'
+  )" [])
+
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_site_managers_sub ON site_managers(user_sub)" [])
+  (db-exec $db "CREATE UNIQUE INDEX IF NOT EXISTS idx_sm_client_pair ON site_manager_clients(site_manager_id,client_id)" [])
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_sm_client_lookup ON site_manager_clients(site_manager_id)" [])
+
+  ;; attendance 확인 컬럼 추가 (소장 승인용)
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN confirmed_by INTEGER" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE attendance ADD COLUMN confirmed_note TEXT" []) (catch e nil)))

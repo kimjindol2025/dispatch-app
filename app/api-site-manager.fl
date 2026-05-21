@@ -1,0 +1,104 @@
+;; app/api-site-manager.fl / dispatch-app/v2
+;; 현장 소장 전용 API (포트 40105 /api/site-manager/*)
+
+(defn handle-site-manager-me-get [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
+        (if (nil? $mgr)
+          (server_json {:exists false})
+          (server_json {:exists true :profile $mgr}))))))
+
+(defn handle-site-manager-me-put [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$body (get $req "body")]]
+        (if (nil? (get $body "name"))
+          (server_status 400 {:error "name required"})
+          (do
+            (site-manager-upsert $DB (get $u "sub") $body)
+            (server_json {:ok true})))))))
+
+(defn handle-site-manager-clients [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
+        (if (nil? $mgr)
+          (server_status 404 {:error "profile not found"})
+          (server_json (site-manager-clients $DB (get $mgr "id"))))))))
+
+(defn handle-site-manager-dispatches-today [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
+        (if (nil? $mgr)
+          (server_status 404 {:error "profile not found"})
+          (let [[$date (or (get (get $req "query") "date") "")]]
+            (server_json (site-manager-dispatches-today $DB (get $mgr "id") $date))))))))
+
+(defn handle-site-manager-attendance-today [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
+        (if (nil? $mgr)
+          (server_status 404 {:error "profile not found"})
+          (let [[$date (or (get (get $req "query") "date") "")]]
+            (server_json (site-manager-attendance-today $DB (get $mgr "id") $date))))))))
+
+(defn handle-site-manager-attendance-confirm [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
+        (if (nil? $mgr)
+          (server_status 404 {:error "profile not found"})
+          (let [[$id (get (get $req "params") "id")]
+                [$body (get $req "body")]
+                [$hours (or (get $body "actual_hours") 0)]
+                [$note (or (get $body "note") "")]]
+            (site-manager-attendance-confirm $DB $id (get $mgr "id") $hours $note)
+            (server_json {:ok true})))))))
+
+(defn handle-site-manager-stats [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
+        (if (nil? $mgr)
+          (server_status 404 {:error "profile not found"})
+          (let [[$date (or (get (get $req "query") "date") "")]]
+            (server_json (site-manager-stats-today $DB (get $mgr "id") $date))))))))
+
+;; ── 본사 관리용: 소장 목록 + 거래처 연결 ──────────────
+(defn handle-site-manager-list [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (server_json (site-manager-all-with-clients $DB)))))
+
+(defn handle-site-manager-assign-client [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$body (get $req "body")]
+            [$mid (get $body "site_manager_id")]
+            [$cid (get $body "client_id")]]
+        (if (or (nil? $mid) (nil? $cid))
+          (server_status 400 {:error "site_manager_id and client_id required"})
+          (do
+            (site-manager-assign-client $DB $mid $cid)
+            (server_json {:ok true})))))))
+
+(defn handle-site-manager-remove-client [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$mid (get (get $req "params") "manager_id")]
+            [$cid (get (get $req "params") "client_id")]]
+        (site-manager-remove-client $DB $mid $cid)
+        (server_json {:ok true})))))

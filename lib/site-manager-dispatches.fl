@@ -1,0 +1,65 @@
+;; lib/site-manager-dispatches.fl / dispatch-app/v2
+;; 현장 소장 전용 배정/출퇴근 조회
+
+(defn site-manager-dispatches-today [$db $manager-id $date]
+  (db-query $db
+    "SELECT d.*,
+            w.name as worker_name, w.phone as worker_phone,
+            c.name as client_name, c.address as client_address,
+            a.check_in, a.check_out, a.actual_hours,
+            a.clock_in_gps, a.clock_out_gps,
+            a.confirmed_by, a.confirmed_note
+     FROM dispatches d
+     JOIN workers w ON d.worker_id=w.id
+     JOIN clients c ON d.client_id=c.id
+     JOIN site_manager_clients smc ON c.id=smc.client_id
+     LEFT JOIN attendance a ON a.dispatch_id=d.id AND a.work_date=d.dispatch_date
+     WHERE smc.site_manager_id=? AND smc.status='active'
+       AND d.dispatch_date=?
+     ORDER BY c.name, w.name"
+    [$manager-id $date]))
+
+(defn site-manager-attendance-today [$db $manager-id $date]
+  (db-query $db
+    "SELECT a.*,
+            w.name as worker_name, w.phone as worker_phone,
+            c.name as client_name,
+            d.hours as planned_hours, d.amount as planned_amount
+     FROM attendance a
+     JOIN dispatches d ON a.dispatch_id=d.id
+     JOIN workers w ON d.worker_id=w.id
+     JOIN clients c ON d.client_id=c.id
+     JOIN site_manager_clients smc ON c.id=smc.client_id
+     WHERE smc.site_manager_id=? AND smc.status='active'
+       AND a.work_date=?
+     ORDER BY a.check_in ASC"
+    [$manager-id $date]))
+
+(defn site-manager-attendance-confirm [$db $attendance-id $manager-id $actual-hours $note]
+  (db-exec $db
+    "UPDATE attendance SET
+       actual_hours=?,
+       confirmed_by=?,
+       confirmed_note=?
+     WHERE id=?"
+    [$actual-hours $manager-id $note $attendance-id]))
+
+(defn site-manager-stats-today [$db $manager-id $date]
+  (let [[$rows (db-query $db
+    "SELECT
+       COUNT(DISTINCT d.id) as total_dispatches,
+       COUNT(DISTINCT CASE WHEN d.status='completed' THEN d.id END) as completed,
+       COUNT(DISTINCT CASE WHEN a.check_in IS NOT NULL THEN d.id END) as clocked_in,
+       COUNT(DISTINCT CASE WHEN a.check_in IS NULL THEN d.id END) as not_clocked_in,
+       SUM(d.amount) as total_amount,
+       SUM(COALESCE(a.actual_hours,0)) as actual_hours
+     FROM dispatches d
+     JOIN clients c ON d.client_id=c.id
+     JOIN site_manager_clients smc ON c.id=smc.client_id
+     LEFT JOIN attendance a ON a.dispatch_id=d.id AND a.work_date=d.dispatch_date
+     WHERE smc.site_manager_id=? AND smc.status='active'
+       AND d.dispatch_date=?"
+    [$manager-id $date])]]
+    (if (> (length $rows) 0)
+      (nth $rows 0)
+      {:total_dispatches 0 :completed 0 :clocked_in 0 :not_clocked_in 0 :total_amount 0 :actual_hours 0})))

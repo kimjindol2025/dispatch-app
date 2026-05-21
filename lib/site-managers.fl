@@ -1,0 +1,64 @@
+;; lib/site-managers.fl / dispatch-app/v2
+;; 현장 소장 프로필 CRUD
+
+(defn site-manager-by-sub [$db $sub]
+  (let [[$rows (db-query $db
+    "SELECT * FROM site_managers WHERE user_sub=?" [$sub])]]
+    (if (> (length $rows) 0) (nth $rows 0) nil)))
+
+(defn site-manager-by-id [$db $id]
+  (let [[$rows (db-query $db
+    "SELECT * FROM site_managers WHERE id=?" [$id])]]
+    (if (> (length $rows) 0) (nth $rows 0) nil)))
+
+(defn site-manager-list [$db]
+  (db-query $db "SELECT * FROM site_managers ORDER BY name ASC" []))
+
+(defn site-manager-upsert [$db $sub $data]
+  (let [[$existing (site-manager-by-sub $db $sub)]]
+    (if (nil? $existing)
+      (db-exec $db
+        "INSERT INTO site_managers (user_sub,name,phone)
+         VALUES (?,?,?)"
+        [$sub
+         (get $data "name")
+         (or (get $data "phone") "")])
+      (db-exec $db
+        "UPDATE site_managers SET name=?,phone=?,updated_at=datetime('now','localtime')
+         WHERE user_sub=?"
+        [(get $data "name")
+         (or (get $data "phone") "")
+         $sub]))))
+
+(defn site-manager-clients [$db $manager-id]
+  (db-query $db
+    "SELECT c.*, smc.is_primary
+     FROM clients c
+     JOIN site_manager_clients smc ON c.id=smc.client_id
+     WHERE smc.site_manager_id=? AND smc.status='active'
+     ORDER BY smc.is_primary DESC, c.name ASC"
+    [$manager-id]))
+
+(defn site-manager-all-with-clients [$db]
+  (db-query $db
+    "SELECT sm.*,
+            GROUP_CONCAT(c.name, ', ') as client_names,
+            COUNT(smc.id) as client_count
+     FROM site_managers sm
+     LEFT JOIN site_manager_clients smc ON sm.id=smc.site_manager_id AND smc.status='active'
+     LEFT JOIN clients c ON smc.client_id=c.id
+     GROUP BY sm.id
+     ORDER BY sm.name ASC"
+    []))
+
+(defn site-manager-assign-client [$db $manager-id $client-id]
+  (db-exec $db
+    "INSERT OR IGNORE INTO site_manager_clients (site_manager_id,client_id)
+     VALUES (?,?)"
+    [$manager-id $client-id]))
+
+(defn site-manager-remove-client [$db $manager-id $client-id]
+  (db-exec $db
+    "UPDATE site_manager_clients SET status='inactive'
+     WHERE site_manager_id=? AND client_id=?"
+    [$manager-id $client-id]))
