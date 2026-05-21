@@ -29,6 +29,21 @@
     (if (> (length $rows) 0) (nth $rows 0)
       {:total_hours 0 :total_overtime 0 :work_days 0 :total_amount 0})))
 
+(defn worker-payroll-detail [$db $worker-id $year-month]
+  (let [[$from (str $year-month "-01")]
+        [$to (str $year-month "-31")]]
+    (db-query $db
+      "SELECT a.work_date, a.check_in, a.check_out,
+              COALESCE(a.actual_hours, 0) as actual_hours,
+              COALESCE(a.overtime_hours, 0) as overtime_hours,
+              d.amount, c.name as client_name
+       FROM attendance a
+       LEFT JOIN dispatches d ON a.dispatch_id=d.id
+       LEFT JOIN clients c ON d.client_id=c.id
+       WHERE a.worker_id=? AND a.work_date>=? AND a.work_date<=?
+       ORDER BY a.work_date ASC"
+      [$worker-id $from $to])))
+
 (defn worker-attendance-clock-in [$db $worker-id $dispatch-id $gps]
   (let [[$existing (db-query $db
     "SELECT id FROM attendance WHERE worker_id=? AND dispatch_id=? AND work_date=date('now','localtime')"

@@ -117,3 +117,15 @@
           (let [[$q (get $req "query")]
                 [$month (or (get $q "month") "")]]
             (server-json (worker-payroll-monthly $DB (get $profile "id") $month))))))))
+
+;; 월별 급여 일별 상세
+(defn handle-worker-payroll-detail [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
+        (if (nil? $profile)
+          (server-status 404 {:error "profile not found"})
+          (let [[$q (get $req "query")]
+                [$month (or (get $q "month") "")]]
+            (server-json (worker-payroll-detail $DB (get $profile "id") $month))))))))

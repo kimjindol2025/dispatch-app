@@ -125,6 +125,7 @@
 (server-post "/api/worker/clock-out" "handle-worker-clock-out")
 (server-get "/api/worker/payroll/today" "handle-worker-payroll-today")
 (server-get "/api/worker/payroll/monthly" "handle-worker-payroll-monthly")
+(server-get "/api/worker/payroll/detail"  "handle-worker-payroll-detail")
 
 ;; 현장 소장 API
 (server-get  "/api/site-manager/me"                      "handle-site-manager-me-get")
