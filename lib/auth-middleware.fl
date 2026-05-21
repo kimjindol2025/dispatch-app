@@ -1,0 +1,28 @@
+;; lib/auth-middleware.fl / dispatch-app/v2
+;; dclub-auth(30100) JWT 토큰 검증 미들웨어
+
+(defn dispatch-secret []
+  (let [[$v (shell-env "DCLUB_AUTH_SECRET")]]
+    (if (or (nil? $v) (= $v "")) "dclub-auth-dev-secret-CHANGE-ME" $v)))
+
+;; Authorization 헤더에서 Bearer 토큰 추출 후 검증
+;; 성공 → payload 맵 반환 / 실패 → nil
+(defn auth-check [$req]
+  (let [[$headers (get $req "headers")]
+        [$auth (or (get $headers "authorization") (get $headers "Authorization"))]]
+    (if (or (nil? $auth) (= $auth ""))
+      nil
+      (let [[$token (str-replace $auth "Bearer " "")]]
+        (auth_jwt_verify $token (dispatch-secret))))))
+
+;; admin role 검증 (현재: 유효한 토큰이면 admin 허용)
+(defn require-admin [$req]
+  (auth-check $req))
+
+;; 핸들러 래퍼: 인증 실패 시 401 즉시 반환
+;; 사용: (defn handle-xxx [$req] (let [[$u (guard-admin $req)]] (if (nil? $u) nil (server_json ...))))
+(defn guard-admin [$req]
+  (let [[$u (require-admin $req)]]
+    (if (nil? $u)
+      (do (server_status 401 {:error "unauthorized" :message "유효한 토큰이 필요합니다"}) nil)
+      $u)))

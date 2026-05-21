@@ -1,21 +1,24 @@
-;; app/server.fl — 파견업 관리 시스템
+;; app/server.fl / dispatch-app/v2
 ;; port: 40105 / stack: FreeLang v11
 
-;; DB를 먼저 정의해야 핸들러 스코프에서 접근 가능
+;; DB를 먼저 정의 (핸들러 스코프에서 $DB 접근용)
 (define DB {:type "sqlite" :path "/tmp/dispatch-app.db"})
 
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/db.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/auth-middleware.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/workers.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/clients.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/attendance.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/payroll.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/assignments.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/compliance.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/dispatches.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-workers.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-clients.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-attendance.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-payroll.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-assignments.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-dispatches.fl")
 
 ;; ── 부팅 ────────────────────────────────────────────
 (db-init $DB)
@@ -58,6 +61,16 @@
 (server_post "/api/assignments" "handle-assignments-create")
 (server_put "/api/assignments/:id" "handle-assignments-update")
 (server_post "/api/assignments/:id/terminate" "handle-assignments-terminate")
+
+;; 파견 배정
+(server_get "/api/dispatches" "handle-dispatches-today")
+(server_get "/api/dispatches/range" "handle-dispatches-range")
+(server_get "/api/dispatches/stats" "handle-dispatches-stats")
+(server_get "/api/dispatches/workers-available" "handle-workers-available")
+(server_post "/api/dispatches" "handle-dispatches-create")
+(server_put "/api/dispatches/:id" "handle-dispatches-update")
+(server_post "/api/dispatches/:id/status" "handle-dispatches-status")
+(server_delete "/api/dispatches/:id" "handle-dispatches-delete")
 
 ;; 규정 준수
 (server_get "/api/compliance" "handle-compliance-summary")

@@ -1,0 +1,88 @@
+;; app/api-dispatches.fl / dispatch-app/v2
+;; 파견 배정 API (관리자 전용)
+;; FreeLang v11: server_status는 핸들러 직접 호출 필요 (helper에서 호출 시 무시됨)
+
+(defn handle-dispatches-today [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$q (get $req "query")]
+            [$date (get $q "date")]]
+        (if (nil? $date)
+          (server_status 400 {:error "date required (YYYY-MM-DD)"})
+          (server_json (dispatches-list-by-date $DB $date)))))))
+
+(defn handle-dispatches-range [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$q (get $req "query")]
+            [$from (get $q "from")]
+            [$to (get $q "to")]]
+        (if (or (nil? $from) (nil? $to))
+          (server_status 400 {:error "from, to required"})
+          (server_json (dispatches-list-range $DB $from $to)))))))
+
+(defn handle-dispatches-create [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$body (get $req "body")]
+            [$cid (get $body "client_id")]
+            [$wid (get $body "worker_id")]
+            [$date (get $body "dispatch_date")]]
+        (if (or (nil? $cid) (nil? $wid) (nil? $date))
+          (server_status 400 {:error "client_id, worker_id, dispatch_date required"})
+          (do
+            (dispatches-create $DB $body)
+            (server_json {:ok true})))))))
+
+(defn handle-dispatches-update [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$id (get (get $req "params") "id")]
+            [$body (get $req "body")]]
+        (dispatches-update $DB $id $body)
+        (server_json {:ok true})))))
+
+(defn handle-dispatches-status [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$id (get (get $req "params") "id")]
+            [$body (get $req "body")]
+            [$status (get $body "status")]]
+        (if (nil? $status)
+          (server_status 400 {:error "status required"})
+          (do
+            (dispatches-update-status $DB $id $status)
+            (server_json {:ok true})))))))
+
+(defn handle-dispatches-delete [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$id (get (get $req "params") "id")]]
+        (dispatches-delete $DB $id)
+        (server_json {:ok true})))))
+
+(defn handle-workers-available [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$q (get $req "query")]
+            [$date (get $q "date")]]
+        (if (nil? $date)
+          (server_status 400 {:error "date required"})
+          (server_json (workers-available-today $DB $date)))))))
+
+(defn handle-dispatches-stats [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server_status 401 {:error "unauthorized"})
+      (let [[$q (get $req "query")]
+            [$date (get $q "date")]]
+        (if (nil? $date)
+          (server_status 400 {:error "date required"})
+          (server_json (dispatches-stats $DB $date)))))))

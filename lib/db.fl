@@ -1,4 +1,4 @@
-;; lib/db.fl — SQLite 스키마 초기화
+;; lib/db.fl / dispatch-app/v2 — SQLite 스키마 초기화
 
 (defn db-init [$db]
   (db-exec $db "CREATE TABLE IF NOT EXISTS clients (
@@ -58,4 +58,23 @@
     status TEXT DEFAULT 'pending',
     memo TEXT,
     created_at TEXT DEFAULT (datetime('now','localtime'))
-  )" []))
+  )" [])
+
+  ;; 일별 파견 배정 (핵심 운영 테이블)
+  (db-exec $db "CREATE TABLE IF NOT EXISTS dispatches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id INTEGER NOT NULL,
+    worker_id INTEGER NOT NULL,
+    dispatch_date TEXT NOT NULL,
+    hours REAL DEFAULT 8,
+    amount INTEGER DEFAULT 0,
+    status TEXT DEFAULT 'pending',
+    memo TEXT,
+    created_at TEXT DEFAULT (datetime('now','localtime')),
+    updated_at TEXT DEFAULT (datetime('now','localtime'))
+  )" [])
+
+  ;; 인덱스
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_dispatches_date ON dispatches(dispatch_date)" [])
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_dispatches_client ON dispatches(client_id, dispatch_date)" [])
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_dispatches_worker ON dispatches(worker_id, dispatch_date)" []))
