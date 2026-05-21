@@ -2,8 +2,17 @@
 ;; dclub-auth(30100) JWT 토큰 검증 미들웨어
 
 (defn dispatch-secret []
+  ;; 1순위: 환경변수, 2순위: .env 파일, 3순위: 개발용 기본값
   (let [[$v (shell-env "DCLUB_AUTH_SECRET")]]
-    (if (or (nil? $v) (= $v "")) "dclub-auth-dev-secret-CHANGE-ME" $v)))
+    (if (and (not (nil? $v)) (not (= $v "")))
+      $v
+      (let [[$env-file (try (file-read "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/.env") (catch e ""))]
+            [$line (first (filter
+                    (fn [$l] (str-includes? $l "DCLUB_AUTH_SECRET="))
+                    (str-split $env-file "\n")))]]
+        (if (or (nil? $line) (= $line ""))
+          "dclub-auth-dev-secret-CHANGE-ME"
+          (last (str-split $line "=")))))))
 
 ;; Authorization 헤더에서 Bearer 토큰 추출 후 검증
 ;; 성공 → payload 맵 반환 / 실패 → nil

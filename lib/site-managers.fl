@@ -32,11 +32,11 @@
 
 (defn site-manager-clients [$db $manager-id]
   (db-query $db
-    "SELECT c.*, smc.is_primary
+    "SELECT c.*
      FROM clients c
      JOIN site_manager_clients smc ON c.id=smc.client_id
      WHERE smc.site_manager_id=? AND smc.status='active'
-     ORDER BY smc.is_primary DESC, c.name ASC"
+     ORDER BY c.name ASC"
     [$manager-id]))
 
 (defn site-manager-all-with-clients [$db]

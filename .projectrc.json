@@ -1,0 +1,18 @@
+{
+  "name": "dispatch-app",
+  "version": "2.0.0",
+  "language": "FreeLang v11",
+  "status": "done",
+  "description": "파견 관리 백엔드 API + 본사 관리자 포털 (3포털 아키텍처 허브)",
+  "ports": [40105],
+  "dependencies": ["dclub-auth:30100"],
+  "entry": "app/server.fl",
+  "db": "/tmp/dispatch-app.db",
+  "auth": "JWT (dclub-auth 30100)",
+  "roles": ["admin(demo)", "worker(worker1)", "site_manager(manager1)"],
+  "commands": {
+    "start": "pm2 start dispatch-app",
+    "restart": "pm2 restart dispatch-app",
+    "logs": "pm2 logs dispatch-app"
+  }
+}

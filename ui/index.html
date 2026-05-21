@@ -7,12 +7,31 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh}
-.nav{display:flex;align-items:center;gap:1rem;padding:0.75rem 1.5rem;border-bottom:1px solid #21262d;background:#161b22}
-.logo{font-size:1rem;font-weight:700;color:#e6edf3}
+
+/* 로그인 오버레이 */
+.login-overlay{position:fixed;inset:0;background:#0d1117;z-index:999;display:flex;align-items:center;justify-content:center}
+.login-overlay.hide{display:none}
+.login-box{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:2rem;width:360px;max-width:95vw}
+.login-box h2{font-size:1.1rem;margin-bottom:0.4rem;color:#e6edf3}
+.login-box p{font-size:0.78rem;color:#8b949e;margin-bottom:1.5rem}
+.login-box .field{margin-bottom:0.85rem}
+.login-box .field label{display:block;font-size:0.75rem;color:#8b949e;margin-bottom:0.3rem}
+.login-box .field input{width:100%;padding:0.5rem 0.75rem;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:0.85rem;outline:none}
+.login-box .field input:focus{border-color:#58a6ff}
+.login-box .login-err{color:#f85149;font-size:0.75rem;margin-bottom:0.5rem;display:none}
+.login-box .login-detecting{color:#8b949e;font-size:0.75rem;margin-bottom:0.5rem;display:none}
+
+.nav{display:flex;align-items:center;gap:0.5rem;padding:0.75rem 1.5rem;border-bottom:1px solid #21262d;background:#161b22;flex-wrap:wrap}
+.logo{font-size:1rem;font-weight:700;color:#e6edf3;margin-right:0.5rem}
 .nav-tab{padding:0.4rem 0.9rem;border-radius:6px;font-size:0.82rem;cursor:pointer;color:#8b949e;border:none;background:transparent;transition:all .15s}
 .nav-tab:hover{color:#e6edf3;background:#21262d}
 .nav-tab.active{color:#58a6ff;background:#1c2433}
-main{max-width:1100px;margin:0 auto;padding:1.5rem}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:0.75rem}
+.nav-user{font-size:0.75rem;color:#8b949e}
+.nav-logout{padding:0.3rem 0.7rem;border-radius:6px;font-size:0.75rem;cursor:pointer;color:#8b949e;border:1px solid #30363d;background:transparent}
+.nav-logout:hover{color:#e6edf3;border-color:#8b949e}
+
+main{max-width:1200px;margin:0 auto;padding:1.5rem}
 .page{display:none}.page.active{display:block}
 .card{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:1.25rem;margin-bottom:1rem}
 .card-title{font-size:0.85rem;font-weight:600;margin-bottom:1rem;color:#e6edf3;display:flex;justify-content:space-between;align-items:center}
@@ -25,13 +44,14 @@ tr:hover td{background:#21262d}
 .btn-sm{padding:0.25rem 0.55rem;font-size:0.72rem}
 .btn-ghost{background:transparent;color:#8b949e;border:1px solid #30363d}.btn-ghost:hover{border-color:#58a6ff;color:#58a6ff}
 .btn-danger{background:transparent;color:#f85149;border:1px solid #f8514940}.btn-danger:hover{background:#2d1b1b}
+.btn-purple{background:#7c3aed;color:#fff}.btn-purple:hover{background:#6d28d9}
 .badge{display:inline-block;padding:0.15rem 0.5rem;border-radius:12px;font-size:0.7rem;font-weight:500}
 .badge-green{background:#1f3a1f;color:#3fb950}
 .badge-gray{background:#21262d;color:#8b949e}
 .badge-red{background:#2d1b1b;color:#f85149}
 .badge-blue{background:#1c2433;color:#58a6ff}
+.badge-purple{background:#2d1b50;color:#a78bfa}
 
-/* 모달 */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:100}
 .modal-overlay.open{display:flex}
 .modal{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:1.5rem;width:440px;max-width:95vw;max-height:90vh;overflow-y:auto}
@@ -39,7 +59,7 @@ tr:hover td{background:#21262d}
 .field{margin-bottom:0.85rem}
 .field label{display:block;font-size:0.75rem;color:#8b949e;margin-bottom:0.3rem}
 .field input,.field select,.field textarea{width:100%;padding:0.45rem 0.7rem;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:0.82rem;outline:none}
-.field input:focus,.field select,.field textarea:focus{border-color:#58a6ff}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#58a6ff}
 .field textarea{resize:vertical;min-height:60px}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
 .modal-footer{display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1.25rem}
@@ -54,7 +74,6 @@ tr:hover td{background:#21262d}
 .compliance-bar-fill{height:100%;border-radius:4px;transition:width .4s}
 .risk-row-warn td{background:#1a1500!important}
 .risk-row-over td{background:#1a0000!important}
-.days-bar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-right:4px}
 .dispatch-grid{display:grid;grid-template-columns:240px 240px 1fr;gap:0.75rem;align-items:start}
 .panel{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:1rem}
 .panel-title{font-size:0.8rem;font-weight:600;color:#8b949e;margin-bottom:0.75rem;text-transform:uppercase;letter-spacing:.05em}
@@ -64,10 +83,36 @@ tr:hover td{background:#21262d}
 .panel-item .sub{font-size:0.7rem;color:#8b949e;margin-top:0.1rem}
 .dispatch-form{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:1.25rem}
 .dispatch-history{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:1.25rem;margin-top:0.75rem}
-.d-status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+
+/* 현장 소장 탭 */
+.sm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-top:0.75rem}
+.sm-card{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:1rem}
+.sm-card-name{font-size:0.95rem;font-weight:600;color:#e6edf3;margin-bottom:0.25rem}
+.sm-card-phone{font-size:0.78rem;color:#8b949e;margin-bottom:0.75rem}
+.sm-clients{margin-bottom:0.75rem}
+.sm-clients-title{font-size:0.72rem;color:#8b949e;margin-bottom:0.3rem}
+.client-chip{display:inline-flex;align-items:center;gap:4px;padding:0.2rem 0.55rem;background:#1c2433;color:#58a6ff;border-radius:10px;font-size:0.72rem;margin:2px}
+.chip-remove{cursor:pointer;color:#8b949e;font-size:10px;padding:0 2px}.chip-remove:hover{color:#f85149}
+.sm-actions{display:flex;gap:0.5rem}
+
+.empty-state{text-align:center;padding:2rem;color:#8b949e;font-size:0.82rem}
 </style>
 </head>
 <body>
+
+<!-- 로그인 오버레이 -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-box">
+    <h2>📋 파견관리 시스템</h2>
+    <p>본사 관리자 계정으로 로그인하세요</p>
+    <div class="login-err" id="login-err"></div>
+    <div class="login-detecting" id="login-detecting">⏳ 역할 확인 중...</div>
+    <div class="field"><label>아이디</label><input type="text" id="login-username" placeholder="username" autocomplete="username"></div>
+    <div class="field"><label>비밀번호</label><input type="password" id="login-pw" placeholder="비밀번호" autocomplete="current-password"></div>
+    <button class="btn btn-primary" style="width:100%;padding:0.6rem" id="btn-login">로그인</button>
+  </div>
+</div>
+
 <nav class="nav">
   <span class="logo">📋 파견관리</span>
   <button class="nav-tab active" data-page="dashboard">대시보드</button>
@@ -77,19 +122,26 @@ tr:hover td{background:#21262d}
   <button class="nav-tab" data-page="assignments">계약</button>
   <button class="nav-tab" data-page="attendance">출퇴근</button>
   <button class="nav-tab" data-page="payroll">급여</button>
+  <button class="nav-tab" data-page="sitemanagers">현장 소장</button>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-user"></span>
+    <button class="nav-logout" id="btn-logout">로그아웃</button>
+  </div>
 </nav>
 
-<!-- 대시보드 -->
 <main>
+<!-- 대시보드 -->
 <div id="page-dashboard" class="page active">
-  <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat-grid">
     <div class="stat"><div class="stat-num" id="stat-workers">-</div><div class="stat-label">재직 인력</div></div>
     <div class="stat"><div class="stat-num" id="stat-clients">-</div><div class="stat-label">거래처 수</div></div>
     <div class="stat"><div class="stat-num" id="stat-active-assign">-</div><div class="stat-label">진행중 계약</div></div>
-  </div>
-  <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
     <div class="stat"><div class="stat-num" id="stat-today">-</div><div class="stat-label">오늘 출근</div></div>
+  </div>
+  <div class="stat-grid">
     <div class="stat"><div class="stat-num" id="stat-pending">-</div><div class="stat-label">미지급 급여</div></div>
+    <div class="stat"><div class="stat-num" id="stat-sitemgr">-</div><div class="stat-label">현장 소장</div></div>
+    <div class="stat"><div class="stat-num" id="stat-today-disp">-</div><div class="stat-label">오늘 배정</div></div>
     <div class="stat" id="stat-compliance-box">
       <div class="stat-num" id="stat-compliance" style="color:#3fb950">-%</div>
       <div class="stat-label">규정 준수율</div>
@@ -101,11 +153,10 @@ tr:hover td{background:#21262d}
     <table><thead><tr><th>인력</th><th>거래처</th><th>시작일</th><th>경과일</th><th>잔여일</th><th>상태</th></tr></thead>
     <tbody id="risk-table"></tbody></table>
   </div>
-
   <div class="card">
     <div class="card-title">오늘 출퇴근 현황 <span id="today-date" style="color:#8b949e;font-weight:400;font-size:0.78rem"></span></div>
     <table><thead><tr><th>이름</th><th>거래처</th><th>출근</th><th>퇴근</th><th>상태</th></tr></thead>
-    <tbody id="today-table"><tr><td colspan="5" style="color:#8b949e;text-align:center;padding:1rem">로딩 중...</td></tr></tbody></table>
+    <tbody id="today-table"><tr><td colspan="5" style="color:#8b949e;text-align:center;padding:1rem">로딩 중...</td></tr></tbody>
   </div>
 </div>
 
@@ -114,8 +165,8 @@ tr:hover td{background:#21262d}
   <div class="card">
     <div class="card-title">인력 목록 <button class="btn btn-primary btn-sm" id="worker-add-btn">+ 추가</button></div>
     <table><thead><tr><th>이름</th><th>연락처</th><th>시급</th><th>은행</th><th>계좌</th><th>상태</th><th></th></tr></thead>
-    <tbody id="workers-table"></tbody></table>
-  </div>
+    <tbody id="workers-table"></tbody>
+  </table></div>
 </div>
 
 <!-- 거래처 -->
@@ -123,8 +174,8 @@ tr:hover td{background:#21262d}
   <div class="card">
     <div class="card-title">거래처 목록 <button class="btn btn-primary btn-sm" id="client-add-btn">+ 추가</button></div>
     <table><thead><tr><th>거래처명</th><th>담당자</th><th>주소</th><th></th></tr></thead>
-    <tbody id="clients-table"></tbody></table>
-  </div>
+    <tbody id="clients-table"></tbody>
+  </table></div>
 </div>
 
 <!-- 배정 -->
@@ -136,27 +187,25 @@ tr:hover td{background:#21262d}
     </div>
     <div id="dispatch-stats-bar" style="display:flex;gap:1rem;font-size:0.78rem;color:#8b949e"></div>
   </div>
-
   <div class="dispatch-grid">
-    <!-- 좌: 가용 인력 -->
     <div class="panel">
       <div class="panel-title">👷 가용 인력 <span id="avail-count" style="color:#3fb950"></span></div>
       <div id="avail-workers-list"></div>
     </div>
-
-    <!-- 중: 거래처 -->
     <div class="panel">
       <div class="panel-title">🏢 거래처 <span id="client-sel-count" style="color:#8b949e"></span></div>
       <div id="dispatch-clients-list"></div>
     </div>
-
-    <!-- 우: 배정 폼 -->
     <div class="dispatch-form">
       <div style="font-size:0.85rem;font-weight:600;margin-bottom:1rem;color:#e6edf3">배정 등록</div>
       <div class="msg err" id="disp-err"></div>
       <div class="msg ok" id="disp-ok"></div>
       <div style="background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:0.75rem;margin-bottom:0.85rem;font-size:0.8rem;min-height:52px" id="disp-selected">
         <span style="color:#484f58">인력과 거래처를 선택하세요</span>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>배정일</label><input type="date" id="disp-date"></div>
+        <div class="field"><label>시작시간</label><input type="time" id="disp-start-time" value="09:00"></div>
       </div>
       <div class="field-row">
         <div class="field"><label>작업 시간 (h)</label><input type="number" id="disp-hours" value="8" min="1" max="24" step="0.5"></div>
@@ -166,13 +215,11 @@ tr:hover td{background:#21262d}
       <button class="btn btn-primary" id="dispatch-submit-btn" style="width:100%;margin-top:0.25rem" disabled>배정하기</button>
     </div>
   </div>
-
-  <!-- 하단: 오늘 배정 히스토리 -->
   <div class="dispatch-history">
     <div style="font-size:0.85rem;font-weight:600;margin-bottom:0.75rem;color:#e6edf3">오늘 배정 현황</div>
     <table><thead><tr><th>인력</th><th>거래처</th><th>시간</th><th>금액</th><th>메모</th><th>상태</th><th></th></tr></thead>
-    <tbody id="dispatch-history-table"></tbody></table>
-  </div>
+    <tbody id="dispatch-history-table"></tbody>
+  </table></div>
 </div>
 
 <!-- 계약 -->
@@ -180,8 +227,8 @@ tr:hover td{background:#21262d}
   <div class="card">
     <div class="card-title">파견 계약 목록 <button class="btn btn-primary btn-sm" id="assign-add-btn">+ 계약 등록</button></div>
     <table><thead><tr><th>인력</th><th>거래처</th><th>시작일</th><th>종료일</th><th>계약 시급</th><th>경과일</th><th>상태</th><th></th></tr></thead>
-    <tbody id="assignments-table"></tbody></table>
-  </div>
+    <tbody id="assignments-table"></tbody>
+  </table></div>
 </div>
 
 <!-- 출퇴근 -->
@@ -195,8 +242,8 @@ tr:hover td{background:#21262d}
       </div>
     </div>
     <table><thead><tr><th>이름</th><th>거래처</th><th>날짜</th><th>출근</th><th>퇴근</th><th>휴게(분)</th><th>메모</th><th></th></tr></thead>
-    <tbody id="attendance-table"></tbody></table>
-  </div>
+    <tbody id="attendance-table"></tbody>
+  </table></div>
 </div>
 
 <!-- 급여 -->
@@ -207,7 +254,20 @@ tr:hover td{background:#21262d}
       <button class="btn btn-primary btn-sm" id="payroll-calc-btn">급여 계산</button>
     </div>
     <table><thead><tr><th>이름</th><th>기간</th><th>근무시간</th><th>지급액</th><th>공제</th><th>실지급</th><th>상태</th><th></th></tr></thead>
-    <tbody id="payroll-table"></tbody></table>
+    <tbody id="payroll-table"></tbody>
+  </table></div>
+</div>
+
+<!-- 현장 소장 -->
+<div id="page-sitemanagers" class="page">
+  <div class="card">
+    <div class="card-title">
+      현장 소장 관리
+      <span style="font-size:0.75rem;color:#8b949e;font-weight:400">소장이 직접 가입 후 본사에서 거래처를 연결합니다</span>
+    </div>
+    <div id="sm-list-wrap">
+      <div class="empty-state">데이터 로딩 중...</div>
+    </div>
   </div>
 </div>
 </main>
@@ -227,8 +287,7 @@ tr:hover td{background:#21262d}
       <div class="field"><label>은행명</label><input id="w-bank" placeholder="국민은행"></div>
       <div class="field"><label>계좌번호</label><input id="w-account" placeholder="123-456-789012"></div>
     </div>
-    <div class="field">
-      <label>상태</label>
+    <div class="field"><label>상태</label>
       <select id="w-status"><option value="active">재직</option><option value="inactive">퇴직</option></select>
     </div>
     <div class="modal-footer">
@@ -335,65 +394,194 @@ tr:hover td{background:#21262d}
   </div>
 </div>
 
+<!-- 모달: 거래처 연결 (소장) -->
+<div class="modal-overlay" id="modal-sm-assign">
+  <div class="modal">
+    <h3>거래처 연결</h3>
+    <div class="msg err" id="sm-assign-err"></div>
+    <input type="hidden" id="sm-assign-mid">
+    <div class="field"><label>소장</label><input id="sm-assign-name" readonly style="background:#1c2433;color:#8b949e"></div>
+    <div class="field"><label>거래처 선택 *</label>
+      <select id="sm-assign-client"></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="sm-assign-cancel">취소</button>
+      <button class="btn btn-purple" id="sm-assign-save">연결</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const API = '';
-let workers = [], clients = [];
+let token   = localStorage.getItem('admin_token') || '';
+let workers = [], clients = [], siteManagers = [];
 
-// ── 탭 전환 ──
-document.querySelectorAll('.nav-tab').forEach(btn => {
-  btn.addEventListener('click', function() {
-    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    this.classList.add('active');
-    document.getElementById('page-' + this.dataset.page).classList.add('active');
-    if (this.dataset.page === 'dashboard') loadDashboard();
-    if (this.dataset.page === 'workers') loadWorkers();
-    if (this.dataset.page === 'clients') loadClients();
-    if (this.dataset.page === 'dispatch') loadDispatch();
-    if (this.dataset.page === 'assignments') loadAssignments();
-    if (this.dataset.page === 'attendance') loadAttendance();
-    if (this.dataset.page === 'payroll') loadPayroll();
-  });
+// ── 인증 ──────────────────────────────────────────────
+function authH() {
+  return token ? {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'} : {'Content-Type': 'application/json'};
+}
+
+window.addEventListener('load', () => {
+  if (token) {
+    document.getElementById('login-overlay').classList.add('hide');
+    document.getElementById('nav-user').textContent = '관리자';
+    loadDashboard();
+  }
+  bindLoginEvents();
+  bindNavEvents();
+  bindModalEvents();
 });
 
-// ── 유틸 ──
-const fmt = n => n?.toLocaleString('ko-KR') ?? '-';
-const fmtW = n => n != null ? fmt(n) + '원' : '-';
-const today = () => new Date().toISOString().slice(0,10);
+// ── 로그인 ──────────────────────────────────────────
+function bindLoginEvents() {
+  document.getElementById('btn-login').addEventListener('click', doLogin);
+  document.getElementById('login-pw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  document.getElementById('btn-logout').addEventListener('click', doLogout);
+}
 
+async function doLogin() {
+  const username = document.getElementById('login-username').value.trim();
+  const pw       = document.getElementById('login-pw').value;
+  const errEl    = document.getElementById('login-err');
+  errEl.style.display = 'none';
+
+  if (!username || !pw) {
+    errEl.textContent = '아이디와 비밀번호를 입력하세요';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  document.getElementById('btn-login').disabled = true;
+  try {
+    const r = await fetch('/proxy/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username, password: pw})
+    });
+    const data = await r.json();
+    if (!r.ok || !data.access_token) {
+      errEl.textContent = data.error_description || data.error || '로그인 실패';
+      errEl.style.display = 'block';
+      return;
+    }
+    token = data.access_token;
+    localStorage.setItem('admin_token', token);
+
+    // 역할 확인: worker/site-manager이면 해당 포털로
+    document.getElementById('login-detecting').style.display = 'block';
+    const ah = {Authorization: 'Bearer ' + token};
+    const [wMe, smMe] = await Promise.all([
+      fetch('/api/worker/me', {headers: ah}).then(r => r.json()).catch(() => ({})),
+      fetch('/api/site-manager/me', {headers: ah}).then(r => r.json()).catch(() => ({}))
+    ]);
+    document.getElementById('login-detecting').style.display = 'none';
+
+    if (wMe.exists) {
+      // 구직자 포털로
+      localStorage.setItem('worker_token', token);
+      window.location.href = 'http://localhost:40106/';
+      return;
+    }
+    if (smMe.exists) {
+      // 현장 소장 포털로
+      localStorage.setItem('site_token', token);
+      window.location.href = 'http://localhost:40107/';
+      return;
+    }
+
+    // 관리자 포털 진입
+    document.getElementById('login-overlay').classList.add('hide');
+    document.getElementById('nav-user').textContent = '관리자';
+    loadDashboard();
+  } catch(e) {
+    errEl.textContent = '서버 연결 실패. dclub-auth(30100) 상태를 확인하세요.';
+    errEl.style.display = 'block';
+  } finally {
+    document.getElementById('btn-login').disabled = false;
+  }
+}
+
+function doLogout() {
+  token = '';
+  localStorage.removeItem('admin_token');
+  document.getElementById('login-overlay').classList.remove('hide');
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-pw').value = '';
+  document.getElementById('login-err').style.display = 'none';
+}
+
+// ── 탭 네비게이션 ──────────────────────────────────
+function bindNavEvents() {
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      this.classList.add('active');
+      document.getElementById('page-' + this.dataset.page).classList.add('active');
+      if (this.dataset.page === 'dashboard')    loadDashboard();
+      if (this.dataset.page === 'workers')      loadWorkers();
+      if (this.dataset.page === 'clients')      loadClients();
+      if (this.dataset.page === 'dispatch')     loadDispatch();
+      if (this.dataset.page === 'assignments')  loadAssignments();
+      if (this.dataset.page === 'attendance')   loadAttendance();
+      if (this.dataset.page === 'payroll')      loadPayroll();
+      if (this.dataset.page === 'sitemanagers') loadSiteManagers();
+    });
+  });
+}
+
+// ── 유틸 ──────────────────────────────────────────
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-document.querySelectorAll('.modal-overlay').forEach(m => {
-  m.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
-});
 
-// ── 대시보드 ──
+async function apiFetch(path, opts = {}) {
+  const h = opts.headers || {};
+  if (token) h['Authorization'] = 'Bearer ' + token;
+  if (!h['Content-Type'] && opts.body) h['Content-Type'] = 'application/json';
+  return fetch(API + path, {...opts, headers: h}).then(r => r.json());
+}
+
+function today() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function fmt(n) { return Number(n||0).toLocaleString('ko-KR'); }
+function fmtW(n) { return fmt(n) + '원'; }
+
+// ── 대시보드 ──────────────────────────────────────
 async function loadDashboard() {
-  document.getElementById('today-date').textContent = today();
-  const [ws, cs, assigns, att, pay, compliance] = await Promise.all([
-    fetch(API + '/api/workers').then(r => r.json()),
-    fetch(API + '/api/clients').then(r => r.json()),
-    fetch(API + '/api/assignments').then(r => r.json()),
-    fetch(API + '/api/attendance/date/' + today()).then(r => r.json()),
-    fetch(API + '/api/payroll').then(r => r.json()),
-    fetch(API + '/api/compliance').then(r => r.json())
-  ]);
-  document.getElementById('stat-workers').textContent = ws.filter(w => w.status === 'active').length;
-  document.getElementById('stat-clients').textContent = cs.length;
-  document.getElementById('stat-active-assign').textContent = assigns.filter(a => a.status === 'active').length;
-  document.getElementById('stat-today').textContent = att.length;
-  document.getElementById('stat-pending').textContent = pay.filter(p => p.status === 'pending').length;
+  const t = today();
+  document.getElementById('today-date').textContent = t;
 
-  // 규정 준수율
+  const [ws, cs, assigns, att, pay, compliance, dispatches, sms] = await Promise.all([
+    apiFetch('/api/workers').catch(() => []),
+    apiFetch('/api/clients').catch(() => []),
+    apiFetch('/api/assignments').catch(() => []),
+    apiFetch('/api/attendance/date/' + t).catch(() => []),
+    apiFetch('/api/payroll').catch(() => []),
+    apiFetch('/api/compliance').catch(() => ({})),
+    apiFetch('/api/dispatches?date=' + t).catch(() => []),
+    apiFetch('/api/admin/site-managers').catch(() => [])
+  ]);
+
+  document.getElementById('stat-workers').textContent     = Array.isArray(ws) ? ws.filter(w => w.status === 'active').length : 0;
+  document.getElementById('stat-clients').textContent     = Array.isArray(cs) ? cs.length : 0;
+  document.getElementById('stat-active-assign').textContent = Array.isArray(assigns) ? assigns.filter(a => a.status === 'active').length : 0;
+  document.getElementById('stat-today').textContent       = Array.isArray(att) ? att.length : 0;
+  document.getElementById('stat-pending').textContent     = Array.isArray(pay) ? pay.filter(p => p.status === 'pending').length : 0;
+  document.getElementById('stat-sitemgr').textContent     = Array.isArray(sms) ? sms.length : 0;
+  document.getElementById('stat-today-disp').textContent  = Array.isArray(dispatches) ? dispatches.length : 0;
+
   const rate = compliance.compliance_rate ?? 100;
   document.getElementById('stat-compliance').textContent = rate + '%';
-  document.getElementById('stat-compliance').style.color = rate >= 90 ? '#3fb950' : rate >= 70 ? '#d29922' : '#f85149';
+  const c = rate >= 90 ? '#3fb950' : rate >= 70 ? '#d29922' : '#f85149';
+  document.getElementById('stat-compliance').style.color = c;
   document.getElementById('compliance-fill').style.width = rate + '%';
-  document.getElementById('compliance-fill').style.background = rate >= 90 ? '#3fb950' : rate >= 70 ? '#d29922' : '#f85149';
+  document.getElementById('compliance-fill').style.background = c;
 
   // 위험 경보
-  const risks = await fetch(API + '/api/assignments/risk').then(r => r.json());
-  const alerts = risks.filter(r => r.days_elapsed >= 670);
+  const risks = await apiFetch('/api/assignments/risk').catch(() => []);
+  const alerts = Array.isArray(risks) ? risks.filter(r => r.days_elapsed >= 670) : [];
   const riskCard = document.getElementById('risk-card');
   if (alerts.length > 0) {
     riskCard.style.display = 'block';
@@ -401,43 +589,41 @@ async function loadDashboard() {
     document.getElementById('risk-table').innerHTML = alerts.map(r => {
       const isOver = r.days_elapsed > 730;
       const cls = isOver ? 'risk-row-over' : 'risk-row-warn';
-      const pct = Math.min(r.days_elapsed / 730 * 100, 100);
       return `<tr class="${cls}">
-        <td>${r.worker_name}</td>
-        <td>${r.client_name}</td>
-        <td>${r.start_date}</td>
+        <td>${r.worker_name}</td><td>${r.client_name}</td><td>${r.start_date}</td>
         <td>${r.days_elapsed}일</td>
         <td style="color:${isOver?'#f85149':'#d29922'}">${isOver?'<b>초과</b>':(r.days_remaining+'일 남음')}</td>
         <td><span class="badge ${isOver?'badge-red':'badge-blue'}">${isOver?'위반':'경고'}</span></td>
       </tr>`;
     }).join('');
-  } else {
-    riskCard.style.display = 'none';
-  }
+  } else { riskCard.style.display = 'none'; }
 
+  // 오늘 출퇴근
   const tb = document.getElementById('today-table');
-  if (!att.length) { tb.innerHTML = '<tr><td colspan="5" style="color:#8b949e;text-align:center;padding:1rem">출퇴근 기록 없음</td></tr>'; return; }
+  if (!Array.isArray(att) || !att.length) {
+    tb.innerHTML = '<tr><td colspan="5" style="color:#8b949e;text-align:center;padding:1rem">출퇴근 기록 없음</td></tr>';
+    return;
+  }
   tb.innerHTML = att.map(a => `
     <tr>
-      <td>${a.worker_name}</td>
-      <td>${a.client_name||'-'}</td>
-      <td>${a.check_in||'-'}</td>
-      <td>${a.check_out||'-'}</td>
+      <td>${a.worker_name||'-'}</td><td>${a.client_name||'-'}</td>
+      <td>${a.check_in||'-'}</td><td>${a.check_out||'-'}</td>
       <td>${a.check_out ? '<span class="badge badge-green">퇴근</span>' : '<span class="badge badge-blue">근무중</span>'}</td>
     </tr>`).join('');
 }
 
-// ── 인력 ──
+// ── 인력 ──────────────────────────────────────────
 async function loadWorkers() {
-  workers = await fetch(API + '/api/workers').then(r => r.json());
+  workers = await apiFetch('/api/workers').catch(() => []);
   const tb = document.getElementById('workers-table');
+  if (!Array.isArray(workers) || !workers.length) {
+    tb.innerHTML = '<tr><td colspan="7" style="color:#8b949e;text-align:center;padding:1rem">인력 없음</td></tr>';
+    return;
+  }
   tb.innerHTML = workers.map(w => `
     <tr>
-      <td>${w.name}</td>
-      <td>${w.phone||'-'}</td>
-      <td>${fmtW(w.hourly_rate)}</td>
-      <td>${w.bank_name||'-'}</td>
-      <td>${w.bank_account||'-'}</td>
+      <td>${w.name}</td><td>${w.phone||'-'}</td><td>${fmtW(w.hourly_rate)}</td>
+      <td>${w.bank_name||'-'}</td><td>${w.bank_account||'-'}</td>
       <td><span class="badge ${w.status==='active'?'badge-green':'badge-gray'}">${w.status==='active'?'재직':'퇴직'}</span></td>
       <td><button class="btn btn-ghost btn-sm" data-action="edit-worker" data-id="${w.id}">수정</button></td>
     </tr>`).join('');
@@ -470,7 +656,6 @@ document.getElementById('workers-table').addEventListener('click', function(e) {
   openModal('modal-worker');
 });
 
-document.getElementById('worker-cancel-btn').addEventListener('click', () => closeModal('modal-worker'));
 document.getElementById('worker-save-btn').addEventListener('click', async function() {
   const id = document.getElementById('worker-id').value;
   const data = {
@@ -485,21 +670,22 @@ document.getElementById('worker-save-btn').addEventListener('click', async funct
   if (!data.name) { errEl.textContent = '이름을 입력하세요'; errEl.style.display='block'; return; }
   const url = id ? `/api/workers/${id}` : '/api/workers';
   const method = id ? 'PUT' : 'POST';
-  const res = await fetch(API + url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-  const d = await res.json();
+  const d = await apiFetch(url, {method, body: JSON.stringify(data)});
   if (d.ok) { closeModal('modal-worker'); loadWorkers(); }
   else { errEl.textContent = d.error || '저장 실패'; errEl.style.display='block'; }
 });
 
-// ── 거래처 ──
+// ── 거래처 ──────────────────────────────────────────
 async function loadClients() {
-  clients = await fetch(API + '/api/clients').then(r => r.json());
+  clients = await apiFetch('/api/clients').catch(() => []);
   const tb = document.getElementById('clients-table');
+  if (!Array.isArray(clients) || !clients.length) {
+    tb.innerHTML = '<tr><td colspan="4" style="color:#8b949e;text-align:center;padding:1rem">거래처 없음</td></tr>';
+    return;
+  }
   tb.innerHTML = clients.map(c => `
     <tr>
-      <td>${c.name}</td>
-      <td>${c.contact||'-'}</td>
-      <td>${c.address||'-'}</td>
+      <td>${c.name}</td><td>${c.contact||'-'}</td><td>${c.address||'-'}</td>
       <td><button class="btn btn-ghost btn-sm" data-action="edit-client" data-id="${c.id}">수정</button></td>
     </tr>`).join('');
 }
@@ -526,7 +712,6 @@ document.getElementById('clients-table').addEventListener('click', function(e) {
   openModal('modal-client');
 });
 
-document.getElementById('client-cancel-btn').addEventListener('click', () => closeModal('modal-client'));
 document.getElementById('client-save-btn').addEventListener('click', async function() {
   const id = document.getElementById('client-id').value;
   const data = {
@@ -538,13 +723,12 @@ document.getElementById('client-save-btn').addEventListener('click', async funct
   if (!data.name) { errEl.textContent = '거래처명을 입력하세요'; errEl.style.display='block'; return; }
   const url = id ? `/api/clients/${id}` : '/api/clients';
   const method = id ? 'PUT' : 'POST';
-  const res = await fetch(API + url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-  const d = await res.json();
+  const d = await apiFetch(url, {method, body: JSON.stringify(data)});
   if (d.ok) { closeModal('modal-client'); loadClients(); }
   else { errEl.textContent = d.error || '저장 실패'; errEl.style.display='block'; }
 });
 
-// ── 배정 ──
+// ── 배정 ──────────────────────────────────────────────
 let dispatchDate = today();
 let selectedWorker = null, selectedClient = null;
 const dispatchDateEl = document.getElementById('dispatch-date');
@@ -552,17 +736,13 @@ dispatchDateEl.value = today();
 
 async function loadDispatch() {
   dispatchDate = dispatchDateEl.value || today();
-  const token = localStorage.getItem('dclub_auth_token') || '';
-  const h = token ? { 'Authorization': 'Bearer ' + token } : {};
-
   const [avail, allClients, history, stats] = await Promise.all([
-    fetch(API + '/api/dispatches/workers-available?date=' + dispatchDate, {headers:h}).then(r => r.json()).catch(()=>[]),
-    fetch(API + '/api/clients', {headers:h}).then(r => r.json()).catch(()=>[]),
-    fetch(API + '/api/dispatches?date=' + dispatchDate, {headers:h}).then(r => r.json()).catch(()=>[]),
-    fetch(API + '/api/dispatches/stats?date=' + dispatchDate, {headers:h}).then(r => r.json()).catch(()=>({}))
+    apiFetch('/api/dispatches/workers-available?date=' + dispatchDate).catch(()=>[]),
+    apiFetch('/api/clients').catch(()=>[]),
+    apiFetch('/api/dispatches?date=' + dispatchDate).catch(()=>[]),
+    apiFetch('/api/dispatches/stats?date=' + dispatchDate).catch(()=>({}))
   ]);
 
-  // 통계 바
   document.getElementById('dispatch-stats-bar').innerHTML =
     `<span>전체 <b>${stats.total||0}</b></span>` +
     `<span style="color:#3fb950">완료 <b>${stats.completed||0}</b></span>` +
@@ -570,175 +750,148 @@ async function loadDispatch() {
     `<span style="color:#f85149">취소 <b>${stats.cancelled||0}</b></span>` +
     (stats.total_amount ? `<span style="color:#d29922">합계 <b>${fmt(stats.total_amount)}원</b></span>` : '');
 
-  // 가용 인력
-  document.getElementById('avail-count').textContent = '(' + avail.length + ')';
   const awl = document.getElementById('avail-workers-list');
-  awl.innerHTML = avail.length
+  awl.innerHTML = (Array.isArray(avail) && avail.length)
     ? avail.map(w => `<div class="panel-item ${selectedWorker?.id==w.id?'selected':''}" data-wid="${w.id}">
-        ${w.name}
-        <div class="sub">${w.phone||''} · ${fmtW(w.hourly_rate)}/h</div>
-      </div>`).join('')
+        ${w.name}<div class="sub">${w.phone||''} · ${fmtW(w.hourly_rate)}/h</div></div>`).join('')
     : '<div style="color:#484f58;font-size:0.78rem;padding:0.5rem">가용 인력 없음</div>';
 
-  // 거래처
-  document.getElementById('client-sel-count').textContent = '(' + allClients.length + ')';
+  document.getElementById('client-sel-count').textContent = '(' + (Array.isArray(allClients)?allClients.length:0) + ')';
   const dcl = document.getElementById('dispatch-clients-list');
-  dcl.innerHTML = allClients.length
+  dcl.innerHTML = (Array.isArray(allClients) && allClients.length)
     ? allClients.map(c => `<div class="panel-item ${selectedClient?.id==c.id?'selected':''}" data-cid="${c.id}">
-        ${c.name}
-        <div class="sub">${c.address||c.contact||''}</div>
-      </div>`).join('')
+        ${c.name}<div class="sub">${c.address||c.contact||''}</div></div>`).join('')
     : '<div style="color:#484f58;font-size:0.78rem;padding:0.5rem">거래처 없음</div>';
 
-  // 히스토리
-  const tb = document.getElementById('dispatch-history-table');
-  const statusMap = {pending:'#58a6ff', accepted:'#d29922', completed:'#3fb950', cancelled:'#484f58'};
-  const statusLabel = {pending:'대기', accepted:'수락', completed:'완료', cancelled:'취소'};
-  tb.innerHTML = history.length
-    ? history.map(d => `<tr>
-        <td>${d.worker_name}</td>
-        <td>${d.client_name}</td>
-        <td>${d.hours}h</td>
-        <td>${fmtW(d.amount)}</td>
-        <td style="color:#8b949e">${d.memo||'-'}</td>
-        <td><span class="d-status-dot" style="background:${statusMap[d.status]||'#8b949e'}"></span>${statusLabel[d.status]||d.status}</td>
-        <td style="display:flex;gap:0.3rem">
-          ${d.status==='pending'?`<button class="btn btn-ghost btn-sm" data-daction="complete" data-did="${d.id}">완료</button>`:''}
-          ${d.status!=='cancelled'?`<button class="btn btn-danger btn-sm" data-daction="cancel" data-did="${d.id}">취소</button>`:''}
-        </td>
-      </tr>`).join('')
-    : '<tr><td colspan="7" style="color:#484f58;text-align:center;padding:1rem">배정 없음</td></tr>';
-
-  updateDispatchForm();
-}
-
-function updateDispatchForm() {
-  const el = document.getElementById('disp-selected');
-  const btn = document.getElementById('dispatch-submit-btn');
-  if (selectedWorker && selectedClient) {
-    el.innerHTML = `<span style="color:#58a6ff">👷 ${selectedWorker.name}</span> &nbsp;→&nbsp; <span style="color:#3fb950">🏢 ${selectedClient.name}</span>`;
-    btn.disabled = false;
+  const htb = document.getElementById('dispatch-history-table');
+  if (!Array.isArray(history) || !history.length) {
+    htb.innerHTML = '<tr><td colspan="7" style="color:#8b949e;text-align:center;padding:1rem">배정 없음</td></tr>';
   } else {
-    el.innerHTML = '<span style="color:#484f58">' + (!selectedWorker ? '인력을' : '거래처를') + ' 선택하세요</span>';
-    btn.disabled = true;
+    htb.innerHTML = history.map(d => {
+      const dot = d.status === 'completed' ? '#3fb950' : d.status === 'pending' ? '#58a6ff' : d.status === 'cancelled' ? '#f85149' : '#8b949e';
+      return `<tr>
+        <td>${d.worker_name||'-'}</td><td>${d.client_name||'-'}</td>
+        <td>${d.hours||8}h ${d.start_time?'('+d.start_time+')':''}</td>
+        <td>${fmtW(d.amount)}</td><td>${d.memo||'-'}</td>
+        <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dot};margin-right:4px"></span>${d.status||'-'}</td>
+        <td>
+          <button class="btn btn-danger btn-sm" data-action="delete-dispatch" data-id="${d.id}">삭제</button>
+        </td>
+      </tr>`;
+    }).join('');
   }
+
+  // 선택 복원
+  document.getElementById('avail-count').textContent = '(' + (Array.isArray(avail)?avail.length:0) + ')';
+  updateDispatchSelected();
 }
+
+document.getElementById('dispatch-date').addEventListener('change', loadDispatch);
+document.getElementById('dispatch-refresh-btn').addEventListener('click', loadDispatch);
 
 document.getElementById('avail-workers-list').addEventListener('click', function(e) {
   const item = e.target.closest('[data-wid]');
   if (!item) return;
-  const wid = parseInt(item.dataset.wid);
-  if (selectedWorker?.id === wid) { selectedWorker = null; }
-  else {
-    const avails = document.querySelectorAll('[data-wid]');
-    avails.forEach(el => el.classList.remove('selected'));
-    item.classList.add('selected');
-    selectedWorker = { id: wid, name: item.textContent.trim().split('\n')[0].trim() };
-  }
-  updateDispatchForm();
+  selectedWorker = {id: parseInt(item.dataset.wid), name: item.textContent.trim().split('\n')[0]};
+  document.querySelectorAll('[data-wid]').forEach(el => el.classList.remove('selected'));
+  item.classList.add('selected');
+  updateDispatchSelected();
 });
 
 document.getElementById('dispatch-clients-list').addEventListener('click', function(e) {
   const item = e.target.closest('[data-cid]');
   if (!item) return;
-  const cid = parseInt(item.dataset.cid);
-  if (selectedClient?.id === cid) { selectedClient = null; }
-  else {
-    document.querySelectorAll('[data-cid]').forEach(el => el.classList.remove('selected'));
-    item.classList.add('selected');
-    selectedClient = { id: cid, name: item.textContent.trim().split('\n')[0].trim() };
-  }
-  updateDispatchForm();
+  selectedClient = {id: parseInt(item.dataset.cid), name: item.textContent.trim().split('\n')[0]};
+  document.querySelectorAll('[data-cid]').forEach(el => el.classList.remove('selected'));
+  item.classList.add('selected');
+  updateDispatchSelected();
 });
 
+function updateDispatchSelected() {
+  const el = document.getElementById('disp-selected');
+  if (selectedWorker && selectedClient) {
+    el.innerHTML = `<b>${selectedWorker.name}</b> → <b>${selectedClient.name}</b>`;
+    document.getElementById('dispatch-submit-btn').disabled = false;
+    document.getElementById('disp-date').value = dispatchDateEl.value || today();
+  } else {
+    el.innerHTML = '<span style="color:#484f58">인력과 거래처를 선택하세요</span>';
+    document.getElementById('dispatch-submit-btn').disabled = true;
+  }
+}
+
 document.getElementById('dispatch-submit-btn').addEventListener('click', async function() {
-  const token = localStorage.getItem('dclub_auth_token') || '';
-  const errEl = document.getElementById('disp-err');
-  const okEl = document.getElementById('disp-ok');
-  errEl.style.display = 'none'; okEl.style.display = 'none';
   if (!selectedWorker || !selectedClient) return;
   const data = {
-    worker_id: selectedWorker.id,
-    client_id: selectedClient.id,
-    dispatch_date: dispatchDate,
+    worker_id: selectedWorker.id, client_id: selectedClient.id,
+    dispatch_date: document.getElementById('disp-date').value || today(),
+    start_time: document.getElementById('disp-start-time').value,
     hours: parseFloat(document.getElementById('disp-hours').value) || 8,
     amount: parseInt(document.getElementById('disp-amount').value) || 0,
     memo: document.getElementById('disp-memo').value
   };
-  const res = await fetch(API + '/api/dispatches', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-    body: JSON.stringify(data)
-  });
-  const d = await res.json();
-  if (d.ok) {
-    okEl.textContent = `✅ ${selectedWorker.name} → ${selectedClient.name} 배정 완료`;
+  const errEl = document.getElementById('disp-err');
+  const okEl  = document.getElementById('disp-ok');
+  errEl.style.display = 'none';
+  okEl.style.display = 'none';
+  const r = await apiFetch('/api/dispatches', {method:'POST', body: JSON.stringify(data)});
+  if (r.ok) {
+    okEl.textContent = '✅ 배정 완료';
     okEl.style.display = 'block';
     selectedWorker = null; selectedClient = null;
-    document.getElementById('disp-memo').value = '';
-    setTimeout(() => { okEl.style.display='none'; loadDispatch(); }, 1200);
+    setTimeout(() => { okEl.style.display = 'none'; loadDispatch(); }, 1000);
   } else {
-    errEl.textContent = d.error || '배정 실패'; errEl.style.display = 'block';
+    errEl.textContent = r.error || '배정 실패';
+    errEl.style.display = 'block';
   }
 });
 
 document.getElementById('dispatch-history-table').addEventListener('click', async function(e) {
-  const btn = e.target.closest('[data-daction]');
+  const btn = e.target.closest('[data-action="delete-dispatch"]');
   if (!btn) return;
-  const token = localStorage.getItem('dclub_auth_token') || '';
-  const action = btn.dataset.daction;
-  const id = btn.dataset.did;
-  const status = action === 'complete' ? 'completed' : 'cancelled';
-  await fetch(API + `/api/dispatches/${id}/status`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-    body: JSON.stringify({ status })
-  });
-  loadDispatch();
+  if (!confirm('배정을 삭제하시겠습니까?')) return;
+  const r = await apiFetch('/api/dispatches/' + btn.dataset.id, {method: 'DELETE'});
+  if (r.ok) loadDispatch();
 });
 
-document.getElementById('dispatch-refresh-btn').addEventListener('click', loadDispatch);
-dispatchDateEl.addEventListener('change', function() { dispatchDate = this.value; loadDispatch(); });
-
-// ── 계약 ──
+// ── 계약 ──────────────────────────────────────────────
 let assignments = [];
 async function loadAssignments() {
-  assignments = await fetch(API + '/api/assignments').then(r => r.json());
+  assignments = await apiFetch('/api/assignments').catch(() => []);
+  if (!Array.isArray(assignments)) assignments = [];
   const tb = document.getElementById('assignments-table');
-  if (!assignments.length) { tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">계약 없음</td></tr>'; return; }
+  if (!assignments.length) {
+    tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">계약 없음</td></tr>';
+    return;
+  }
   tb.innerHTML = assignments.map(a => {
-    const days = a.days_elapsed ?? Math.floor((Date.now() - new Date(a.start_date)) / 86400000);
-    const remaining = 730 - days;
-    const pct = Math.min(days / 730 * 100, 100);
-    const barColor = remaining < 0 ? '#f85149' : remaining < 60 ? '#d29922' : '#3fb950';
-    return `<tr>
-      <td>${a.worker_name}</td>
-      <td>${a.client_name}</td>
-      <td>${a.start_date}</td>
-      <td>${a.end_date || '-'}</td>
+    const days = a.days_elapsed || 0;
+    const pct = Math.min(days / 730 * 100, 100).toFixed(0);
+    const barColor = days > 730 ? '#f85149' : days > 670 ? '#d29922' : '#3fb950';
+    return `<tr class="${days > 730 ? 'risk-row-over' : days > 670 ? 'risk-row-warn' : ''}">
+      <td>${a.worker_name||'-'}</td><td>${a.client_name||'-'}</td>
+      <td>${a.start_date||'-'}</td><td>${a.end_date||'-'}</td>
       <td>${fmtW(a.hourly_rate)}</td>
       <td>
-        <span style="display:inline-block;width:40px;height:6px;background:#21262d;border-radius:3px;vertical-align:middle;margin-right:4px">
-          <span style="display:block;width:${pct}%;height:100%;background:${barColor};border-radius:3px"></span>
-        </span>
-        <span style="font-size:0.72rem;color:${barColor}">${days}일</span>
+        <span class="days-bar" style="display:inline-block;width:${pct}px;max-width:60px;height:6px;border-radius:3px;background:${barColor};vertical-align:middle"></span>
+        ${days}일
       </td>
       <td><span class="badge ${a.status==='active'?'badge-green':'badge-gray'}">${a.status==='active'?'진행중':'종료'}</span></td>
-      <td style="display:flex;gap:0.3rem">
-        <button class="btn btn-ghost btn-sm" data-action="edit-assign" data-id="${a.id}">수정</button>
-        ${a.status==='active'?`<button class="btn btn-danger btn-sm" data-action="terminate-assign" data-id="${a.id}">종료</button>`:''}
+      <td style="display:flex;gap:4px;padding:0.5rem 0.75rem">
+        ${a.status==='active'?`<button class="btn btn-danger btn-sm" data-action="terminate" data-id="${a.id}">종료</button>`:''}
       </td>
     </tr>`;
   }).join('');
 }
 
 document.getElementById('assign-add-btn').addEventListener('click', async function() {
-  if (!workers.length) workers = await fetch(API + '/api/workers').then(r => r.json());
-  if (!clients.length) clients = await fetch(API + '/api/clients').then(r => r.json());
   document.getElementById('modal-assign-title').textContent = '계약 등록';
   document.getElementById('assign-id').value = '';
-  document.getElementById('as-worker').innerHTML = workers.filter(w=>w.status==='active').map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
-  document.getElementById('as-client').innerHTML = clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  const wSel = document.getElementById('as-worker');
+  const cSel = document.getElementById('as-client');
+  const ws = await apiFetch('/api/workers').catch(()=>[]);
+  const cs = await apiFetch('/api/clients').catch(()=>[]);
+  wSel.innerHTML = (Array.isArray(ws)?ws:[]).filter(w=>w.status==='active').map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
+  cSel.innerHTML = (Array.isArray(cs)?cs:[]).map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
   document.getElementById('as-start').value = today();
   document.getElementById('as-end').value = '';
   document.getElementById('as-rate').value = '';
@@ -747,159 +900,126 @@ document.getElementById('assign-add-btn').addEventListener('click', async functi
   openModal('modal-assign');
 });
 
-document.getElementById('assignments-table').addEventListener('click', async function(e) {
-  const editBtn = e.target.closest('[data-action="edit-assign"]');
-  const termBtn = e.target.closest('[data-action="terminate-assign"]');
-  if (editBtn) {
-    const a = assignments.find(x => x.id == editBtn.dataset.id);
-    if (!a) return;
-    if (!workers.length) workers = await fetch(API + '/api/workers').then(r => r.json());
-    if (!clients.length) clients = await fetch(API + '/api/clients').then(r => r.json());
-    document.getElementById('modal-assign-title').textContent = '계약 수정';
-    document.getElementById('assign-id').value = a.id;
-    document.getElementById('as-worker').innerHTML = workers.map(w=>`<option value="${w.id}" ${w.id==a.worker_id?'selected':''}>${w.name}</option>`).join('');
-    document.getElementById('as-client').innerHTML = clients.map(c=>`<option value="${c.id}" ${c.id==a.client_id?'selected':''}>${c.name}</option>`).join('');
-    document.getElementById('as-start').value = a.start_date || '';
-    document.getElementById('as-end').value = a.end_date || '';
-    document.getElementById('as-rate').value = a.hourly_rate || '';
-    document.getElementById('as-memo').value = a.memo || '';
-    document.getElementById('assign-err').style.display = 'none';
-    openModal('modal-assign');
-  }
-  if (termBtn) {
-    document.getElementById('terminate-id').value = termBtn.dataset.id;
-    document.getElementById('terminate-date').value = today();
-    document.getElementById('terminate-err').style.display = 'none';
-    openModal('modal-terminate');
-  }
+document.getElementById('assignments-table').addEventListener('click', function(e) {
+  const btn = e.target.closest('[data-action="terminate"]');
+  if (!btn) return;
+  document.getElementById('terminate-id').value = btn.dataset.id;
+  document.getElementById('terminate-date').value = today();
+  document.getElementById('terminate-err').style.display = 'none';
+  openModal('modal-terminate');
 });
 
-document.getElementById('assign-cancel-btn').addEventListener('click', () => closeModal('modal-assign'));
 document.getElementById('assign-save-btn').addEventListener('click', async function() {
   const id = document.getElementById('assign-id').value;
   const data = {
-    worker_id: document.getElementById('as-worker').value,
-    client_id: document.getElementById('as-client').value,
+    worker_id: parseInt(document.getElementById('as-worker').value),
+    client_id: parseInt(document.getElementById('as-client').value),
     start_date: document.getElementById('as-start').value,
-    end_date: document.getElementById('as-end').value || null,
+    end_date: document.getElementById('as-end').value,
     hourly_rate: parseInt(document.getElementById('as-rate').value) || 0,
-    memo: document.getElementById('as-memo').value,
-    status: 'active'
+    memo: document.getElementById('as-memo').value
   };
   const errEl = document.getElementById('assign-err');
   if (!data.start_date) { errEl.textContent = '시작일을 입력하세요'; errEl.style.display='block'; return; }
   const url = id ? `/api/assignments/${id}` : '/api/assignments';
   const method = id ? 'PUT' : 'POST';
-  const res = await fetch(API + url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-  const d = await res.json();
+  const d = await apiFetch(url, {method, body: JSON.stringify(data)});
   if (d.ok) { closeModal('modal-assign'); loadAssignments(); }
   else { errEl.textContent = d.error || '저장 실패'; errEl.style.display='block'; }
 });
 
-document.getElementById('terminate-cancel-btn').addEventListener('click', () => closeModal('modal-terminate'));
 document.getElementById('terminate-save-btn').addEventListener('click', async function() {
   const id = document.getElementById('terminate-id').value;
-  const endDate = document.getElementById('terminate-date').value;
-  const errEl = document.getElementById('terminate-err');
-  if (!endDate) { errEl.textContent = '종료일을 입력하세요'; errEl.style.display='block'; return; }
-  const res = await fetch(API + `/api/assignments/${id}/terminate`, {
-    method: 'POST',
-    headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({ end_date: endDate })
-  });
-  const d = await res.json();
+  const end_date = document.getElementById('terminate-date').value;
+  if (!end_date) { document.getElementById('terminate-err').textContent='종료일을 입력하세요'; document.getElementById('terminate-err').style.display='block'; return; }
+  const d = await apiFetch('/api/assignments/' + id + '/terminate', {method:'POST', body: JSON.stringify({end_date})});
   if (d.ok) { closeModal('modal-terminate'); loadAssignments(); }
-  else { errEl.textContent = d.error || '종료 실패'; errEl.style.display='block'; }
 });
 
-// ── 출퇴근 ──
-const attDateFilter = document.getElementById('att-date-filter');
-attDateFilter.value = today();
-attDateFilter.addEventListener('change', loadAttendance);
-
+// ── 출퇴근 ──────────────────────────────────────────
 async function loadAttendance() {
-  const date = attDateFilter.value || today();
-  const [data] = await Promise.all([
-    fetch(API + '/api/attendance/date/' + date).then(r => r.json())
-  ]);
+  const dateFilter = document.getElementById('att-date-filter').value || today();
+  const att = await apiFetch('/api/attendance/date/' + dateFilter).catch(() => []);
   const tb = document.getElementById('attendance-table');
-  if (!data.length) { tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">기록 없음</td></tr>'; return; }
-  tb.innerHTML = data.map(a => `
+  if (!Array.isArray(att) || !att.length) {
+    tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">출퇴근 기록 없음</td></tr>';
+    return;
+  }
+  tb.innerHTML = att.map(a => `
     <tr>
-      <td>${a.worker_name}</td>
-      <td>${a.client_name||'-'}</td>
-      <td>${a.work_date}</td>
-      <td>${a.check_in||'-'}</td>
-      <td>${a.check_out||'-'}</td>
-      <td>${a.break_minutes||0}</td>
+      <td>${a.worker_name||'-'}</td><td>${a.client_name||'-'}</td><td>${a.work_date||'-'}</td>
+      <td>${a.check_in||'-'}</td><td>${a.check_out||'-'}</td><td>${a.break_minutes||0}</td>
       <td>${a.memo||'-'}</td>
-      <td></td>
+      <td><button class="btn btn-ghost btn-sm" data-action="edit-att" data-id="${a.id}">수정</button></td>
     </tr>`).join('');
 }
 
+document.getElementById('att-date-filter').value = today();
+document.getElementById('att-date-filter').addEventListener('change', loadAttendance);
+
 document.getElementById('att-add-btn').addEventListener('click', async function() {
-  if (!workers.length) workers = await fetch(API + '/api/workers').then(r => r.json());
-  const sel = document.getElementById('att-worker');
-  sel.innerHTML = workers.filter(w => w.status==='active').map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-  document.getElementById('att-date').value = attDateFilter.value || today();
-  document.getElementById('att-in').value = '';
+  const ws = await apiFetch('/api/workers').catch(()=>[]);
+  const wSel = document.getElementById('att-worker');
+  wSel.innerHTML = (Array.isArray(ws)?ws:[]).filter(w=>w.status==='active').map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
+  document.getElementById('att-date').value = today();
+  document.getElementById('att-in').value = '09:00';
   document.getElementById('att-out').value = '';
-  document.getElementById('att-break').value = '60';
+  document.getElementById('att-break').value = 60;
   document.getElementById('att-memo').value = '';
   document.getElementById('att-err').style.display = 'none';
   openModal('modal-att');
 });
 
-document.getElementById('att-cancel-btn').addEventListener('click', () => closeModal('modal-att'));
 document.getElementById('att-save-btn').addEventListener('click', async function() {
   const data = {
-    worker_id: document.getElementById('att-worker').value,
+    worker_id: parseInt(document.getElementById('att-worker').value),
     work_date: document.getElementById('att-date').value,
-    check_in: document.getElementById('att-in').value || null,
-    check_out: document.getElementById('att-out').value || null,
+    check_in: document.getElementById('att-in').value,
+    check_out: document.getElementById('att-out').value,
     break_minutes: parseInt(document.getElementById('att-break').value) || 0,
     memo: document.getElementById('att-memo').value
   };
   const errEl = document.getElementById('att-err');
-  if (!data.worker_id || !data.work_date) { errEl.textContent = '인력과 날짜는 필수입니다'; errEl.style.display='block'; return; }
-  const res = await fetch(API + '/api/attendance', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-  const d = await res.json();
+  if (!data.work_date) { errEl.textContent = '날짜를 입력하세요'; errEl.style.display='block'; return; }
+  const d = await apiFetch('/api/attendance', {method:'POST', body: JSON.stringify(data)});
   if (d.ok) { closeModal('modal-att'); loadAttendance(); }
   else { errEl.textContent = d.error || '저장 실패'; errEl.style.display='block'; }
 });
 
-// ── 급여 ──
+// ── 급여 ──────────────────────────────────────────────
 async function loadPayroll() {
-  const data = await fetch(API + '/api/payroll').then(r => r.json());
+  const list = await apiFetch('/api/payroll').catch(() => []);
   const tb = document.getElementById('payroll-table');
-  if (!data.length) { tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">급여 기록 없음</td></tr>'; return; }
-  tb.innerHTML = data.map(p => `
+  if (!Array.isArray(list) || !list.length) {
+    tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">급여 기록 없음</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.map(p => `
     <tr>
-      <td>${p.worker_name}</td>
-      <td style="font-size:0.72rem">${p.period_start} ~ ${p.period_end}</td>
-      <td>${p.total_hours?.toFixed(1)}h</td>
-      <td>${fmtW(p.gross_pay)}</td>
-      <td style="color:#f85149">${fmtW(p.deduction)}</td>
+      <td>${p.worker_name||'-'}</td>
+      <td>${p.period_start||'-'} ~ ${p.period_end||'-'}</td>
+      <td>${(+p.total_hours||0).toFixed(1)}h</td>
+      <td>${fmtW(p.gross_pay)}</td><td style="color:#f85149">${fmtW(p.deduction)}</td>
       <td style="color:#3fb950;font-weight:600">${fmtW(p.net_pay)}</td>
       <td><span class="badge ${p.status==='paid'?'badge-green':'badge-blue'}">${p.status==='paid'?'지급완료':'미지급'}</span></td>
-      <td>${p.status==='pending'?`<button class="btn btn-ghost btn-sm" data-action="mark-paid" data-id="${p.id}">지급처리</button>`:''}</td>
+      <td>${p.status==='pending'?`<button class="btn btn-primary btn-sm" data-action="pay-done" data-id="${p.id}">지급완료</button>`:''}</td>
     </tr>`).join('');
 }
 
 document.getElementById('payroll-table').addEventListener('click', async function(e) {
-  const btn = e.target.closest('[data-action="mark-paid"]');
+  const btn = e.target.closest('[data-action="pay-done"]');
   if (!btn) return;
-  await fetch(API + `/api/payroll/${btn.dataset.id}/paid`, { method: 'POST' });
-  loadPayroll();
+  const d = await apiFetch('/api/payroll/' + btn.dataset.id + '/paid', {method:'POST', body: JSON.stringify({})});
+  if (d.ok) loadPayroll();
 });
 
 document.getElementById('payroll-calc-btn').addEventListener('click', async function() {
-  if (!workers.length) workers = await fetch(API + '/api/workers').then(r => r.json());
-  const sel = document.getElementById('pay-worker');
-  sel.innerHTML = workers.filter(w => w.status==='active').map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+  const ws = await apiFetch('/api/workers').catch(()=>[]);
+  const wSel = document.getElementById('pay-worker');
+  wSel.innerHTML = (Array.isArray(ws)?ws:[]).filter(w=>w.status==='active').map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10);
-  const lastDay = new Date(now.getFullYear(), now.getMonth()+1, 0).toISOString().slice(0,10);
+  const lastDay  = new Date(now.getFullYear(), now.getMonth()+1, 0).toISOString().slice(0,10);
   document.getElementById('pay-from').value = firstDay;
   document.getElementById('pay-to').value = lastDay;
   document.getElementById('pay-preview').style.display = 'none';
@@ -918,8 +1038,7 @@ document.getElementById('pay-preview-btn').addEventListener('click', async funct
   };
   const errEl = document.getElementById('payroll-err');
   if (!body.worker_id || !body.from || !body.to) { errEl.textContent = '모두 입력하세요'; errEl.style.display='block'; return; }
-  const res = await fetch(API + '/api/payroll/calc', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
-  payCalcData = await res.json();
+  payCalcData = await apiFetch('/api/payroll/calc', {method:'POST', body: JSON.stringify(body)});
   document.getElementById('pp-days').textContent = payCalcData.work_days + '일';
   document.getElementById('pp-hours').textContent = (payCalcData.total_hours||0).toFixed(1) + 'h';
   document.getElementById('pp-gross').textContent = fmtW(payCalcData.gross_pay);
@@ -930,11 +1049,9 @@ document.getElementById('pay-preview-btn').addEventListener('click', async funct
   errEl.style.display = 'none';
 });
 
-document.getElementById('pay-cancel-btn').addEventListener('click', () => closeModal('modal-payroll'));
 document.getElementById('pay-save-btn').addEventListener('click', async function() {
   if (!payCalcData) return;
-  const res = await fetch(API + '/api/payroll', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payCalcData) });
-  const d = await res.json();
+  const d = await apiFetch('/api/payroll', {method:'POST', body: JSON.stringify(payCalcData)});
   if (d.ok) {
     document.getElementById('payroll-ok').textContent = '✅ 저장 완료';
     document.getElementById('payroll-ok').style.display = 'block';
@@ -943,8 +1060,111 @@ document.getElementById('pay-save-btn').addEventListener('click', async function
   }
 });
 
-// ── 초기 로드 ──
-loadDashboard();
+// ── 현장 소장 ──────────────────────────────────────────
+async function loadSiteManagers() {
+  const [sms, cs] = await Promise.all([
+    apiFetch('/api/admin/site-managers').catch(() => []),
+    apiFetch('/api/clients').catch(() => [])
+  ]);
+  siteManagers = Array.isArray(sms) ? sms : [];
+  clients = Array.isArray(cs) ? cs : [];
+
+  const wrap = document.getElementById('sm-list-wrap');
+  if (!siteManagers.length) {
+    wrap.innerHTML = '<div class="empty-state">현장 소장이 없습니다<br><small style="color:#484f58">소장이 소장 포털(40107)에서 가입 후 여기서 거래처를 연결하세요</small></div>';
+    return;
+  }
+
+  wrap.innerHTML = '<div class="sm-grid">' + siteManagers.map(sm => smCardHTML(sm)).join('') + '</div>';
+}
+
+function smCardHTML(sm) {
+  const clientsHtml = sm.client_names
+    ? sm.client_names.split(', ').filter(n => n).map(n =>
+        `<span class="client-chip">🏢 ${n} <span class="chip-remove" data-remove-mid="${sm.id}" data-client-name="${n}">✕</span></span>`
+      ).join('')
+    : '';
+  return `<div class="sm-card" data-sm-id="${sm.id}">
+    <div class="sm-card-name">👷 ${sm.name}</div>
+    <div class="sm-card-phone">${sm.phone || '연락처 없음'}</div>
+    <div class="sm-clients">
+      <div class="sm-clients-title">담당 거래처 (${sm.client_count || 0}개)</div>
+      <div id="sm-clients-${sm.id}">${clientsHtml || '<span style="color:#484f58;font-size:0.75rem">없음</span>'}</div>
+    </div>
+    <div class="sm-actions">
+      <button class="btn btn-purple btn-sm" data-action="assign-client" data-mid="${sm.id}" data-name="${sm.name}">+ 거래처 연결</button>
+    </div>
+  </div>`;
+}
+
+// 거래처 연결 버튼 클릭
+document.getElementById('sm-list-wrap').addEventListener('click', async function(e) {
+  // 거래처 연결 버튼
+  const assignBtn = e.target.closest('[data-action="assign-client"]');
+  if (assignBtn) {
+    const mid  = assignBtn.dataset.mid;
+    const name = assignBtn.dataset.name;
+    document.getElementById('sm-assign-mid').value  = mid;
+    document.getElementById('sm-assign-name').value = name;
+    document.getElementById('sm-assign-err').style.display = 'none';
+
+    // 아직 연결되지 않은 거래처만 표시
+    const sm = siteManagers.find(s => s.id == mid);
+    const assignedNames = sm && sm.client_names ? sm.client_names.split(', ').filter(n=>n) : [];
+    const available = clients.filter(c => !assignedNames.includes(c.name));
+
+    const sel = document.getElementById('sm-assign-client');
+    sel.innerHTML = available.length
+      ? available.map(c => `<option value="${c.id}">${c.name}</option>`).join('')
+      : '<option value="">연결할 거래처 없음</option>';
+    openModal('modal-sm-assign');
+    return;
+  }
+
+  // 거래처 연결 해제 버튼
+  const removeBtn = e.target.closest('[data-remove-mid]');
+  if (removeBtn) {
+    const mid  = removeBtn.dataset.removeMid;
+    const cname = removeBtn.dataset.clientName;
+    const client = clients.find(c => c.name === cname);
+    if (!client) return;
+    if (!confirm(`"${cname}" 거래처 연결을 해제하시겠습니까?`)) return;
+    const d = await apiFetch(`/api/admin/site-managers/${mid}/clients/${client.id}`, {method: 'DELETE'});
+    if (d.ok) loadSiteManagers();
+    else alert(d.error || '해제 실패');
+  }
+});
+
+document.getElementById('sm-assign-save').addEventListener('click', async function() {
+  const mid = document.getElementById('sm-assign-mid').value;
+  const cid = document.getElementById('sm-assign-client').value;
+  const errEl = document.getElementById('sm-assign-err');
+  if (!cid) { errEl.textContent = '거래처를 선택하세요'; errEl.style.display='block'; return; }
+  const d = await apiFetch('/api/admin/site-managers/assign-client', {
+    method: 'POST',
+    body: JSON.stringify({site_manager_id: parseInt(mid), client_id: parseInt(cid)})
+  });
+  if (d.ok) { closeModal('modal-sm-assign'); loadSiteManagers(); }
+  else { errEl.textContent = d.error || '연결 실패'; errEl.style.display='block'; }
+});
+
+// ── 공통 모달 닫기 바인딩 ──────────────────────────────
+function bindModalEvents() {
+  document.getElementById('worker-cancel-btn').addEventListener('click', () => closeModal('modal-worker'));
+  document.getElementById('client-cancel-btn').addEventListener('click', () => closeModal('modal-client'));
+  document.getElementById('assign-cancel-btn').addEventListener('click', () => closeModal('modal-assign'));
+  document.getElementById('terminate-cancel-btn').addEventListener('click', () => closeModal('modal-terminate'));
+  document.getElementById('att-cancel-btn').addEventListener('click', () => closeModal('modal-att'));
+  document.getElementById('pay-cancel-btn').addEventListener('click', () => closeModal('modal-payroll'));
+  document.getElementById('sm-assign-cancel').addEventListener('click', () => closeModal('modal-sm-assign'));
+
+  // 오버레이 클릭 닫기
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === this) this.classList.remove('open');
+    });
+  });
+}
 </script>
 </body>
 </html>

@@ -103,7 +103,8 @@
           (server-status 404 {:error "profile not found"})
           (let [[$q (get $req "query")]
                 [$date (or (get $q "date") "")]]
-            (server-json (worker-payroll-today $DB (get $profile "id") $date))))))))
+            (let [[$pay (worker-payroll-today $DB (get $profile "id") $date)]]
+              (server-json (if (nil? $pay) {:work_date "" :check_in nil :check_out nil :actual_hours 0} $pay)))))))))
 
 ;; 월별 급여 요약
 (defn handle-worker-payroll-monthly [$req]

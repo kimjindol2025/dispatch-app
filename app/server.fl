@@ -31,6 +31,18 @@
 (db-init $DB)
 (println "[dispatch] db ready")
 
+;; ── 로그인 프록시 ──────────────────────────────────────
+(define AUTH_SRV "http://localhost:30100")
+
+(defn handle-proxy-login [$req]
+  (let [[$res (http-request "POST"
+                (str $AUTH_SRV "/api/login")
+                {"Content-Type" "application/json"}
+                (json-stringify (get $req "body")))]]
+    (try
+      (server-json (json-parse (get $res "body")))
+      (catch e (server-json {:error "parse_error"})))))
+
 ;; ── UI ──────────────────────────────────────────────
 (defn handle-index [$req]
   (let [[$html (file-read "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/ui/index.html")]]
@@ -38,6 +50,7 @@
 
 ;; ── 라우트 ──────────────────────────────────────────
 (server-get "/" "handle-index")
+(server-post "/proxy/login" "handle-proxy-login")
 
 ;; 인력
 (server-get "/api/workers" "handle-workers-list")
