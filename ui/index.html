@@ -153,6 +153,10 @@ tr:hover td{background:#21262d}
       <div class="compliance-bar"><div class="compliance-bar-fill" id="compliance-fill" style="width:0%;background:#3fb950"></div></div>
     </div>
   </div>
+  <div id="client-status-cards" style="display:none;margin-bottom:1rem">
+    <div style="font-size:0.82rem;font-weight:600;color:#e6edf3;margin-bottom:0.5rem">🏢 거래처별 실시간 현황</div>
+    <div id="client-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.6rem"></div>
+  </div>
   <div class="card" id="risk-card" style="display:none;border-color:#f8514940">
     <div class="card-title" style="color:#f85149">⚠️ 파견법 2년 제한 경보 <span id="risk-count" style="font-size:0.75rem;color:#8b949e"></span></div>
     <table><thead><tr><th>인력</th><th>거래처</th><th>시작일</th><th>경과일</th><th>잔여일</th><th>상태</th></tr></thead>
@@ -656,7 +660,7 @@ async function loadDashboard() {
   const t = today();
   document.getElementById('today-date').textContent = t;
 
-  const [ws, cs, assigns, att, pay, compliance, dispatches, sms, absentData] = await Promise.all([
+  const [ws, cs, assigns, att, pay, compliance, dispatches, sms, absentData, clientSummary] = await Promise.all([
     apiFetch('/api/workers').catch(() => []),
     apiFetch('/api/clients').catch(() => []),
     apiFetch('/api/assignments').catch(() => []),
@@ -665,7 +669,8 @@ async function loadDashboard() {
     apiFetch('/api/compliance').catch(() => ({})),
     apiFetch('/api/dispatches?date=' + t).catch(() => []),
     apiFetch('/api/admin/site-managers').catch(() => []),
-    apiFetch('/api/dispatches/absent?date=' + t).catch(() => ({absent:[],count:0}))
+    apiFetch('/api/dispatches/absent?date=' + t).catch(() => ({absent:[],count:0})),
+    apiFetch('/api/dispatches/client-summary?date=' + t).catch(() => [])
   ]);
 
   document.getElementById('stat-workers').textContent     = Array.isArray(ws) ? ws.filter(w => w.status === 'active').length : 0;
@@ -716,6 +721,31 @@ async function loadDashboard() {
         <td>${a.site_manager_name ? a.site_manager_name + (a.site_manager_phone ? ' · ' + a.site_manager_phone : '') : '<span style="color:#8b949e">미배정</span>'}</td>
       </tr>`).join('');
   } else { absentCard.style.display = 'none'; }
+
+  // 거래처별 실시간 카드
+  const clientCardsWrap = document.getElementById('client-status-cards');
+  const clientCardsGrid = document.getElementById('client-cards-grid');
+  if (Array.isArray(clientSummary) && clientSummary.length > 0) {
+    clientCardsWrap.style.display = 'block';
+    clientCardsGrid.innerHTML = clientSummary.map(c => {
+      const rate = c.total > 0 ? Math.round(c.attended / c.total * 100) : 0;
+      const barColor = rate >= 90 ? '#3fb950' : rate >= 60 ? '#d29922' : '#f85149';
+      return `<div style="background:#161b22;border:1px solid #21262d;border-radius:8px;padding:0.75rem">
+        <div style="font-size:0.8rem;font-weight:600;color:#e6edf3;margin-bottom:0.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.client_name}</div>
+        <div style="display:flex;justify-content:space-between;font-size:0.72rem;margin-bottom:0.3rem">
+          <span style="color:#3fb950">출근 ${c.attended||0}</span>
+          <span style="color:#f85149">미출근 ${c.absent||0}</span>
+          <span style="color:#8b949e">계 ${c.total||0}</span>
+        </div>
+        <div style="height:4px;background:#21262d;border-radius:2px">
+          <div style="height:4px;width:${rate}%;background:${barColor};border-radius:2px;transition:width .3s"></div>
+        </div>
+        <div style="font-size:0.7rem;color:#8b949e;margin-top:0.3rem">예상 ${fmtW(c.expected_amount||0)}</div>
+      </div>`;
+    }).join('');
+  } else {
+    clientCardsWrap.style.display = 'none';
+  }
 
   // 오늘 출퇴근
   const tb = document.getElementById('today-table');
@@ -891,18 +921,32 @@ async function loadDispatch() {
   if (!Array.isArray(history) || !history.length) {
     htb.innerHTML = '<tr><td colspan="7" style="color:#8b949e;text-align:center;padding:1rem">배정 없음</td></tr>';
   } else {
-    htb.innerHTML = history.map(d => {
-      const dot = d.status === 'completed' ? '#3fb950' : d.status === 'pending' ? '#58a6ff' : d.status === 'cancelled' ? '#f85149' : '#8b949e';
-      return `<tr>
-        <td>${d.worker_name||'-'}</td><td>${d.client_name||'-'}</td>
-        <td>${d.hours||8}h ${d.start_time?'('+d.start_time+')':''}</td>
-        <td>${fmtW(d.amount)}</td><td>${d.memo||'-'}</td>
-        <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dot};margin-right:4px"></span>${d.status||'-'}</td>
-        <td>
-          <button class="btn btn-danger btn-sm" data-action="delete-dispatch" data-id="${d.id}">삭제</button>
-        </td>
-      </tr>`;
-    }).join('');
+    const groups = {
+      pending:   { label: '⏳ 대기중',  color: '#58a6ff', items: [] },
+      confirmed: { label: '✅ 확정',    color: '#3fb950', items: [] },
+      completed: { label: '🏁 완료',    color: '#8b949e', items: [] },
+      cancelled: { label: '❌ 취소',    color: '#f85149', items: [] }
+    };
+    history.forEach(d => {
+      const g = groups[d.status] || groups.pending;
+      g.items.push(d);
+    });
+    const rowHTML = d => `<tr>
+      <td>${d.worker_name||'-'}</td><td>${d.client_name||'-'}</td>
+      <td>${d.hours||8}h ${d.start_time?'<span style="color:#8b949e">('+d.start_time+')</span>':''}</td>
+      <td>${fmtW(d.amount)}</td><td>${d.memo||'-'}</td>
+      <td></td>
+      <td><button class="btn btn-danger btn-sm" data-action="delete-dispatch" data-id="${d.id}">삭제</button></td>
+    </tr>`;
+    htb.innerHTML = Object.entries(groups)
+      .filter(([,g]) => g.items.length > 0)
+      .map(([,g]) => `
+        <tr style="background:#161b22">
+          <td colspan="7" style="padding:0.4rem 0.6rem;font-size:0.75rem;font-weight:600;color:${g.color}">
+            ${g.label} (${g.items.length}건)
+          </td>
+        </tr>` + g.items.map(rowHTML).join('')
+      ).join('');
   }
 
   // 선택 복원

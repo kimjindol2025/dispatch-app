@@ -102,3 +102,21 @@
      FROM dispatches WHERE dispatch_date=?"
     [$date])]]
     (if (> (length $rows) 0) (nth $rows 0) {:total 0 :completed 0 :pending 0 :cancelled 0 :total_amount 0})))
+
+;; 거래처별 오늘 배정 현황 (대시보드 카드용)
+(defn dispatches-client-summary [$db $date]
+  (db-query $db
+    "SELECT c.id as client_id, c.name as client_name,
+            COUNT(d.id) as total,
+            COUNT(a.id) as attended,
+            COUNT(d.id) - COUNT(a.id) as absent,
+            SUM(d.amount) as expected_amount
+     FROM clients c
+     LEFT JOIN dispatches d ON d.client_id=c.id
+       AND d.dispatch_date = CASE WHEN ?='' THEN date('now','localtime') ELSE ? END
+       AND d.status != 'cancelled'
+     LEFT JOIN attendance a ON a.dispatch_id=d.id AND a.check_in IS NOT NULL
+     GROUP BY c.id
+     HAVING total > 0
+     ORDER BY total DESC"
+    [$date $date]))

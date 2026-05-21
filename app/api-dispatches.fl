@@ -94,3 +94,10 @@
         (if (nil? $date)
           (server-status 400 {:error "date required"})
           (server-json (dispatches-stats $DB $date)))))))
+
+(defn handle-dispatches-client-summary [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$date (or (get (get $req "query") "date") "")]]
+        (server-json (dispatches-client-summary $DB $date))))))

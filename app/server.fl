@@ -102,7 +102,8 @@
 ;; 파견 배정
 (server-get "/api/dispatches" "handle-dispatches-today")
 (server-get "/api/dispatches/range" "handle-dispatches-range")
-(server-get "/api/dispatches/stats"  "handle-dispatches-stats")
+(server-get "/api/dispatches/stats"          "handle-dispatches-stats")
+(server-get "/api/dispatches/client-summary" "handle-dispatches-client-summary")
 (server-get "/api/dispatches/absent" "handle-dispatches-absent")
 (server-get "/api/dispatches/workers-available" "handle-workers-available")
 (server-post "/api/dispatches" "handle-dispatches-create")
