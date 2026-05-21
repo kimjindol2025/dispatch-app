@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>파견관리 시스템</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1a73e8">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh}
@@ -426,11 +428,20 @@ function authH() {
   return token ? {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'} : {'Content-Type': 'application/json'};
 }
 
+let _dashTimer = null;
+function startDashRefresh() {
+  if (_dashTimer) clearInterval(_dashTimer);
+  _dashTimer = setInterval(() => {
+    if (document.getElementById('page-dashboard').classList.contains('active')) loadDashboard();
+  }, 5 * 60 * 1000);
+}
+
 window.addEventListener('load', () => {
   if (token) {
     document.getElementById('login-overlay').classList.add('hide');
     document.getElementById('nav-user').textContent = '관리자';
     loadDashboard();
+    startDashRefresh();
   }
   bindLoginEvents();
   bindNavEvents();
@@ -498,6 +509,7 @@ async function doLogin() {
     document.getElementById('login-overlay').classList.add('hide');
     document.getElementById('nav-user').textContent = '관리자';
     loadDashboard();
+    startDashRefresh();
   } catch(e) {
     errEl.textContent = '서버 연결 실패. dclub-auth(30100) 상태를 확인하세요.';
     errEl.style.display = 'block';
