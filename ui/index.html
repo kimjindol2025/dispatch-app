@@ -630,6 +630,29 @@ tr:hover td{background:#21262d}
   </div>
 </div>
 
+<!-- 인력 상세 이력 모달 -->
+<div class="modal-overlay" id="modal-worker-history">
+  <div class="modal" style="width:640px;max-width:98vw">
+    <h3 id="wh-title">인력 이력</h3>
+    <div id="wh-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem;margin-bottom:1rem">
+      <div class="stat" style="padding:0.6rem"><div class="stat-num" id="wh-total" style="font-size:1.2rem">-</div><div class="stat-label">90일 배정</div></div>
+      <div class="stat" style="padding:0.6rem"><div class="stat-num" id="wh-rate" style="font-size:1.2rem;color:#3fb950">-%</div><div class="stat-label">출근율</div></div>
+      <div class="stat" style="padding:0.6rem"><div class="stat-num" id="wh-hours" style="font-size:1.2rem">-</div><div class="stat-label">총 근무시간</div></div>
+      <div class="stat" style="padding:0.6rem"><div class="stat-num" id="wh-noshow" style="font-size:1.2rem;color:#f85149">-</div><div class="stat-label">미출근</div></div>
+    </div>
+    <div style="font-size:0.78rem;font-weight:600;color:#8b949e;margin-bottom:0.4rem">📋 계약 목록</div>
+    <div id="wh-contracts" style="margin-bottom:1rem;max-height:100px;overflow-y:auto;font-size:0.78rem"></div>
+    <div style="font-size:0.78rem;font-weight:600;color:#8b949e;margin-bottom:0.4rem">🗓 최근 90일 배정 이력</div>
+    <div style="max-height:300px;overflow-y:auto">
+      <table><thead><tr><th>날짜</th><th>거래처</th><th>출근</th><th>퇴근</th><th>시간</th><th>상태</th></tr></thead>
+      <tbody id="wh-table"></tbody></table>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="wh-close-btn">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-sm-assign">
   <div class="modal">
     <h3>거래처 연결</h3>
@@ -1107,7 +1130,8 @@ async function loadWorkers() {
     const stars = ts >= 90 ? '⭐⭐⭐' : ts >= 70 ? '⭐⭐' : ts >= 50 ? '⭐' : '💀';
     const tsColor = ts >= 90 ? '#3fb950' : ts >= 70 ? '#d29922' : '#f85149';
     return `<tr>
-      <td>${w.name}</td><td>${w.phone||'-'}</td><td>${fmtW(w.hourly_rate)}</td>
+      <td><a href="#" style="color:#58a6ff;text-decoration:none" data-action="worker-history" data-id="${w.id}">${w.name}</a></td>
+      <td>${w.phone||'-'}</td><td>${fmtW(w.hourly_rate)}</td>
       <td><span style="color:${tsColor}" title="신뢰도 ${ts}/100">${stars} ${ts}</span></td>
       <td>${w.bank_name||'-'}</td><td>${w.bank_account||'-'}</td>
       <td><span class="badge ${w.status==='active'?'badge-green':'badge-gray'}">${w.status==='active'?'재직':'퇴직'}</span></td>
@@ -1126,7 +1150,48 @@ document.getElementById('worker-add-btn').addEventListener('click', function() {
   openModal('modal-worker');
 });
 
-document.getElementById('workers-table').addEventListener('click', function(e) {
+document.getElementById('workers-table').addEventListener('click', async function(e) {
+  // 인력 이력 클릭
+  const histLink = e.target.closest('[data-action="worker-history"]');
+  if (histLink) {
+    e.preventDefault();
+    const id = histLink.dataset.id;
+    const w = workers.find(x => x.id == id);
+    document.getElementById('wh-title').textContent = `👷 ${w?.name||''} — 최근 90일 이력`;
+    document.getElementById('wh-total').textContent = '...';
+    openModal('modal-worker-history');
+    const d = await apiFetch(`/api/workers/${id}/history`).catch(()=>null);
+    if (!d) return;
+    const s = d.stats90 || {};
+    const total = s.total || 0;
+    const attended = s.attended || 0;
+    document.getElementById('wh-total').textContent = total + '건';
+    document.getElementById('wh-rate').textContent = total ? Math.round(attended/total*100) + '%' : '-';
+    document.getElementById('wh-hours').textContent = (+s.total_hours||0).toFixed(1) + 'h';
+    document.getElementById('wh-noshow').textContent = (s.no_show||0) + '건';
+    // 계약
+    const contracts = Array.isArray(d.contracts) ? d.contracts : [];
+    document.getElementById('wh-contracts').innerHTML = contracts.length
+      ? contracts.map(c => `<div style="padding:0.3rem 0;border-bottom:1px solid #21262d">
+          <span class="badge ${c.status==='active'?'badge-green':'badge-gray'}" style="margin-right:0.5rem">${c.status==='active'?'활성':'종료'}</span>
+          ${c.client_name} · ${c.start_date}~${c.end_date||'무기한'} · ${fmtW(c.hourly_rate)}/h
+        </div>`).join('')
+      : '<div style="color:#8b949e">계약 없음</div>';
+    // 배정 이력
+    const rows = Array.isArray(d.recent_dispatches) ? d.recent_dispatches : [];
+    const statusMap = {pending:'대기',confirmed:'확정',completed:'완료',no_show:'미출근',cancelled:'취소'};
+    const badgeCls  = {pending:'badge-gray',confirmed:'badge-green',completed:'badge-purple',no_show:'badge-red'};
+    document.getElementById('wh-table').innerHTML = rows.length
+      ? rows.map(r => `<tr>
+          <td>${r.dispatch_date}</td><td>${r.client_name}</td>
+          <td>${r.check_in||'-'}</td><td>${r.check_out||'-'}</td>
+          <td>${r.actual_hours ? (+r.actual_hours).toFixed(1)+'h' : (r.hours||8)+'h(예)'}</td>
+          <td><span class="badge ${badgeCls[r.status]||'badge-gray'}">${statusMap[r.status]||r.status}</span></td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" class="empty-state">배정 이력 없음</td></tr>';
+    return;
+  }
+
   const btn = e.target.closest('[data-action="edit-worker"]');
   if (!btn) return;
   const w = workers.find(x => x.id == btn.dataset.id);
@@ -1957,6 +2022,7 @@ function bindModalEvents() {
   document.getElementById('pay-cancel-btn').addEventListener('click', () => closeModal('modal-payroll'));
   document.getElementById('sm-assign-cancel').addEventListener('click', () => closeModal('modal-sm-assign'));
   document.getElementById('bulk-cancel-btn').addEventListener('click', () => closeModal('modal-bulk-dispatch'));
+  document.getElementById('wh-close-btn').addEventListener('click', () => closeModal('modal-worker-history'));
 
   // 반복 배정 버튼
   document.getElementById('bulk-dispatch-btn').addEventListener('click', () => {

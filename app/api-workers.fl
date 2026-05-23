@@ -29,3 +29,7 @@
   (let [[$id (req-param $req "id")]]
     (workers-delete $DB $id)
     (server-json {:ok true})))
+
+(defn handle-workers-history [$req]
+  (let [[$id (req-param $req "id")]]
+    (server-json (workers-history $DB $id))))

@@ -31,3 +31,36 @@
 
 (defn workers-delete [$db $id]
   (db-exec $db "UPDATE workers SET status='inactive' WHERE id=?" [$id]))
+
+;; 인력 상세 이력 (최근 90일 배정 + 출근율 + 계약 목록)
+(defn workers-history [$db $id]
+  (let [[$worker (if (> (length (db-query $db "SELECT * FROM workers WHERE id=?" [$id])) 0)
+                   (nth (db-query $db "SELECT * FROM workers WHERE id=?" [$id]) 0) nil)]
+        [$recent (db-query $db
+          "SELECT d.id, d.dispatch_date, d.hours, d.amount, d.status, d.start_time,
+                  c.name as client_name,
+                  a.check_in, a.check_out, a.actual_hours
+           FROM dispatches d
+           JOIN clients c ON d.client_id=c.id
+           LEFT JOIN attendance a ON a.dispatch_id=d.id
+           WHERE d.worker_id=?
+             AND d.dispatch_date >= date('now','localtime','-90 days')
+           ORDER BY d.dispatch_date DESC"
+          [$id])]
+        [$stats (nth (db-query $db
+          "SELECT COUNT(*) as total,
+                  COUNT(CASE WHEN a.check_in IS NOT NULL THEN 1 END) as attended,
+                  COUNT(CASE WHEN d.status='no_show' THEN 1 END) as no_show,
+                  SUM(COALESCE(a.actual_hours, d.hours, 0)) as total_hours,
+                  SUM(d.amount) as total_amount
+           FROM dispatches d
+           LEFT JOIN attendance a ON a.dispatch_id=d.id
+           WHERE d.worker_id=?
+             AND d.dispatch_date >= date('now','localtime','-90 days')"
+          [$id]) 0)]
+        [$contracts (db-query $db
+          "SELECT a.*, c.name as client_name
+           FROM assignments a JOIN clients c ON a.client_id=c.id
+           WHERE a.worker_id=? ORDER BY a.start_date DESC"
+          [$id])]]
+    {:worker $worker :recent_dispatches $recent :stats90 $stats :contracts $contracts}))

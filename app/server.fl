@@ -74,7 +74,8 @@
 
 ;; 인력
 (server-get "/api/workers" "handle-workers-list")
-(server-get "/api/workers/:id" "handle-workers-get")
+(server-get "/api/workers/:id"         "handle-workers-get")
+(server-get "/api/workers/:id/history" "handle-workers-history")
 (server-post "/api/workers" "handle-workers-create")
 (server-put "/api/workers/:id" "handle-workers-update")
 (server-delete "/api/workers/:id" "handle-workers-delete")
