@@ -26,6 +26,8 @@
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/site-managers.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/site-manager-dispatches.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-site-manager.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/client-portal.fl")
+(load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-client-portal.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/billing.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/app/api-billing.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/analytics.fl")
@@ -148,6 +150,15 @@
 (server-get  "/api/admin/site-managers"                          "handle-site-manager-list")
 (server-post "/api/admin/site-managers/assign-client"            "handle-site-manager-assign-client")
 (server-delete "/api/admin/site-managers/:manager_id/clients/:client_id" "handle-site-manager-remove-client")
+
+;; 고객사 포털 API
+(server-get  "/api/client-portal/me"          "handle-client-portal-me")
+(server-get  "/api/client-portal/dispatches"  "handle-client-portal-dispatches")
+(server-get  "/api/client-portal/attendance"  "handle-client-portal-attendance")
+(server-get  "/api/client-portal/billing"     "handle-client-portal-billing")
+(server-get  "/api/client-portal/stats"       "handle-client-portal-stats")
+(server-get  "/api/client-portal/workers"     "handle-client-portal-workers")
+(server-post "/api/admin/client-portal/link"  "handle-client-portal-link")
 
 ;; 청구 관리
 (server-get  "/api/billing"                "handle-billing-list")

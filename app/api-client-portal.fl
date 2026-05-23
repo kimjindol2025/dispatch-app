@@ -1,0 +1,72 @@
+;; app/api-client-portal.fl / dispatch-app/v2
+;; 고객사 담당자 전용 API (/api/client-portal/*)
+
+(defn handle-client-portal-me [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
+        (if (nil? $client)
+          (server-json {:exists false})
+          (server-json {:exists true :client $client}))))))
+
+(defn handle-client-portal-dispatches [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
+        (if (nil? $client)
+          (server-status 404 {:error "client not found"})
+          (let [[$date (or (get (get $req "query") "date") "")]]
+            (server-json (client-portal-dispatches $DB (get $client "id") $date))))))))
+
+(defn handle-client-portal-attendance [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
+        (if (nil? $client)
+          (server-status 404 {:error "client not found"})
+          (let [[$date (or (get (get $req "query") "date") "")]]
+            (server-json (client-portal-attendance $DB (get $client "id") $date))))))))
+
+(defn handle-client-portal-billing [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
+        (if (nil? $client)
+          (server-status 404 {:error "client not found"})
+          (let [[$month (or (get (get $req "query") "month") "")]]
+            (server-json (client-portal-billing $DB (get $client "id") $month))))))))
+
+(defn handle-client-portal-stats [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
+        (if (nil? $client)
+          (server-status 404 {:error "client not found"})
+          (let [[$month (or (get (get $req "query") "month") "")]]
+            (server-json (client-portal-stats $DB (get $client "id") $month))))))))
+
+(defn handle-client-portal-workers [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
+        (if (nil? $client)
+          (server-status 404 {:error "client not found"})
+          (server-json (client-portal-workers $DB (get $client "id"))))))))
+
+;; 본사 관리자용: 고객사 계정 연결
+(defn handle-client-portal-link [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$body (get $req "body")]
+            [$client-id (get $body "client_id")]
+            [$sub (get $body "user_sub")]]
+        (if (or (nil? $client-id) (nil? $sub))
+          (server-status 400 {:error "client_id and user_sub required"})
+          (server-json (client-portal-link $DB $client-id $sub)))))))

@@ -179,4 +179,8 @@
 
   ;; workers 컬럼 추가 (trust_score)
   (try (db-exec $db "ALTER TABLE workers ADD COLUMN trust_score INTEGER DEFAULT 100" []) (catch e nil))
-  (try (db-exec $db "ALTER TABLE workers ADD COLUMN no_show_count INTEGER DEFAULT 0" []) (catch e nil)))
+  (try (db-exec $db "ALTER TABLE workers ADD COLUMN no_show_count INTEGER DEFAULT 0" []) (catch e nil))
+
+  ;; clients 컬럼 추가 (고객사 포털 로그인 연동)
+  (try (db-exec $db "ALTER TABLE clients ADD COLUMN user_sub TEXT" []) (catch e nil))
+  (db-exec $db "CREATE INDEX IF NOT EXISTS idx_clients_sub ON clients(user_sub)" []))
