@@ -163,6 +163,11 @@ tr:hover td{background:#21262d}
     <table><thead><tr><th>인력</th><th>거래처</th><th>시작일</th><th>경과일</th><th>잔여일</th><th>상태</th></tr></thead>
     <tbody id="risk-table"></tbody></table>
   </div>
+  <div class="card" id="expiring-card" style="display:none;border-color:#d2992240">
+    <div class="card-title" style="color:#d29922">📅 계약 만료 임박 <span id="expiring-count" style="font-size:0.75rem;color:#8b949e"></span></div>
+    <table><thead><tr><th>인력</th><th>거래처</th><th>연락처</th><th>종료일</th><th>잔여일</th></tr></thead>
+    <tbody id="expiring-table"></tbody></table>
+  </div>
   <div class="card" id="absent-card" style="display:none;border-color:#f8514940">
     <div class="card-title" style="color:#f85149">🚨 오늘 미출근 인력 <span id="absent-count" style="font-size:0.75rem;color:#8b949e"></span></div>
     <table><thead><tr><th>이름</th><th>거래처</th><th>연락처</th><th>현장소장</th></tr></thead>
@@ -738,6 +743,24 @@ async function loadDashboard() {
       </tr>`;
     }).join('');
   } else { riskCard.style.display = 'none'; }
+
+  // 계약 만료 임박
+  const expiring = await apiFetch('/api/assignments/expiring').catch(() => []);
+  const expiringCard = document.getElementById('expiring-card');
+  if (Array.isArray(expiring) && expiring.length > 0) {
+    expiringCard.style.display = 'block';
+    document.getElementById('expiring-count').textContent = `(${expiring.length}건)`;
+    document.getElementById('expiring-table').innerHTML = expiring.map(e => {
+      const overdue = e.days_left < 0;
+      const cls = overdue ? 'color:#f85149' : (e.days_left <= 7 ? 'color:#d29922' : 'color:#e6edf3');
+      return `<tr>
+        <td>${e.worker_name}</td><td>${e.client_name}</td>
+        <td><a href="tel:${e.worker_phone||''}" style="color:#58a6ff">${e.worker_phone||'-'}</a></td>
+        <td>${e.end_date}</td>
+        <td style="${cls}">${overdue ? '<b>만료됨</b>' : e.days_left + '일'}</td>
+      </tr>`;
+    }).join('');
+  } else { expiringCard.style.display = 'none'; }
 
   // 미출근 현황
   const absentCard = document.getElementById('absent-card');

@@ -79,3 +79,18 @@
      JOIN clients c ON a.client_id=c.id
      WHERE a.status='active'
      ORDER BY days_elapsed DESC" []))
+
+;; 계약 종료 임박 (30일 이내 또는 이미 만료된 것)
+(defn assignments-expiring-soon [$db]
+  (db-query $db
+    "SELECT a.id, a.end_date, a.status,
+            w.name as worker_name, w.phone as worker_phone,
+            c.name as client_name,
+            CAST((julianday(a.end_date) - julianday('now')) AS INTEGER) as days_left
+     FROM assignments a
+     JOIN workers w ON a.worker_id=w.id
+     JOIN clients c ON a.client_id=c.id
+     WHERE a.status='active'
+       AND a.end_date IS NOT NULL
+       AND julianday(a.end_date) - julianday('now') <= 30
+     ORDER BY days_left ASC" []))
