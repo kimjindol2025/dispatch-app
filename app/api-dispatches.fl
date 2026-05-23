@@ -118,3 +118,16 @@
         (if (get $result "ok")
           (server-json $result)
           (server-status 400 $result))))))
+
+;; 일괄 반복 배정
+(defn handle-dispatches-bulk [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$body (get $req "body")]
+            [$from (get $body "from")]
+            [$to (get $body "to")]
+            [$weekdays-only (get $body "weekdays_only")]]
+        (if (or (nil? $from) (nil? $to))
+          (server-status 400 {:error "from and to required"})
+          (server-json (dispatches-bulk-create $DB $body $from $to $weekdays-only)))))))

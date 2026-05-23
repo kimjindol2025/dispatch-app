@@ -159,3 +159,34 @@
            updated_at=datetime('now','localtime') WHERE id=?"
           [$hours $dispatch-id])
         {:ok true :actual_hours $hours :amount $amount}))))
+
+;; 날짜 범위 반복 배정 (평일만 또는 전체)
+;; $from, $to: "YYYY-MM-DD", $weekdays_only: true/false
+(defn dispatches-bulk-create [$db $data $from $to $weekdays-only]
+  (let [[$rows (db-query $db
+    "WITH RECURSIVE dates(d) AS (
+       SELECT date(?)
+       UNION ALL
+       SELECT date(d, '+1 day') FROM dates WHERE d < date(?)
+     )
+     SELECT d as dispatch_date,
+            strftime('%w', d) as dow
+     FROM dates
+     WHERE CASE WHEN ?=1 THEN strftime('%w',d) NOT IN ('0','6') ELSE 1=1 END"
+    [$from $to (if $weekdays-only 1 0)])]]
+    (let [[$count (length $rows)]
+          [$client-id (get $data "client_id")]
+          [$worker-id (get $data "worker_id")]
+          [$hours (or (get $data "hours") 8)]
+          [$amount (or (get $data "amount") 0)]
+          [$memo (or (get $data "memo") "")]]
+      (map (fn [$row]
+        (try
+          (db-exec $db
+            "INSERT OR IGNORE INTO dispatches
+             (client_id,worker_id,dispatch_date,hours,amount,status,memo)
+             VALUES (?,?,?,?,?,'pending',?)"
+            [$client-id $worker-id (get $row "dispatch_date") $hours $amount $memo])
+          (catch e nil)))
+        $rows)
+      {:ok true :count $count :from $from :to $to})))

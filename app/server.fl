@@ -116,6 +116,7 @@
 (server-post "/api/dispatches/:id/no-show"  "handle-dispatches-no-show")
 (server-post "/api/dispatches/:id/complete" "handle-dispatches-complete")
 (server-delete "/api/dispatches/:id" "handle-dispatches-delete")
+(server-post "/api/dispatches/bulk" "handle-dispatches-bulk")
 
 ;; 규정 준수
 (server-get "/api/compliance" "handle-compliance-summary")

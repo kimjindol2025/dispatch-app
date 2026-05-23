@@ -204,6 +204,7 @@ tr:hover td{background:#21262d}
     <div style="display:flex;align-items:center;gap:0.5rem">
       <input type="date" id="dispatch-date" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.35rem 0.6rem;font-size:0.82rem">
       <button class="btn btn-ghost btn-sm" id="dispatch-refresh-btn">새로고침</button>
+      <button class="btn btn-primary btn-sm" id="bulk-dispatch-btn">📅 반복 배정</button>
     </div>
     <div id="dispatch-stats-bar" style="display:flex;gap:1rem;font-size:0.78rem;color:#8b949e"></div>
   </div>
@@ -525,6 +526,36 @@ tr:hover td{background:#21262d}
 </div>
 
 <!-- 모달: 거래처 연결 (소장) -->
+<div class="modal-overlay" id="modal-bulk-dispatch">
+  <div class="modal">
+    <h3>📅 반복 배정 (일괄)</h3>
+    <div class="msg err" id="bulk-err"></div>
+    <div class="field-row">
+      <div class="field"><label>시작일 *</label><input type="date" id="bulk-from"></div>
+      <div class="field"><label>종료일 *</label><input type="date" id="bulk-to"></div>
+    </div>
+    <div class="field"><label>인력 *</label>
+      <select id="bulk-worker-id"><option value="">선택</option></select>
+    </div>
+    <div class="field"><label>거래처 *</label>
+      <select id="bulk-client-id"><option value="">선택</option></select>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>시급 (원)</label><input type="number" id="bulk-rate" placeholder="10000"></div>
+      <div class="field"><label>근무시간 (h)</label><input type="number" id="bulk-hours" value="8" min="1" max="24"></div>
+    </div>
+    <div class="field" style="display:flex;align-items:center;gap:0.5rem">
+      <input type="checkbox" id="bulk-weekdays-only" checked style="width:auto">
+      <label for="bulk-weekdays-only" style="margin:0">평일만 (주말 제외)</label>
+    </div>
+    <div id="bulk-preview" style="font-size:0.78rem;color:#8b949e;margin-top:0.5rem"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="bulk-cancel-btn">취소</button>
+      <button class="btn btn-primary" id="bulk-save-btn">일괄 등록</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-sm-assign">
   <div class="modal">
     <h3>거래처 연결</h3>
@@ -1632,6 +1663,79 @@ function bindModalEvents() {
   document.getElementById('att-cancel-btn').addEventListener('click', () => closeModal('modal-att'));
   document.getElementById('pay-cancel-btn').addEventListener('click', () => closeModal('modal-payroll'));
   document.getElementById('sm-assign-cancel').addEventListener('click', () => closeModal('modal-sm-assign'));
+  document.getElementById('bulk-cancel-btn').addEventListener('click', () => closeModal('modal-bulk-dispatch'));
+
+  // 반복 배정 버튼
+  document.getElementById('bulk-dispatch-btn').addEventListener('click', () => {
+    // 인력/거래처 드롭다운 채우기
+    const ws = document.getElementById('bulk-worker-id');
+    const cs = document.getElementById('bulk-client-id');
+    ws.innerHTML = '<option value="">인력 선택</option>' + workers.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+    cs.innerHTML = '<option value="">거래처 선택</option>' + clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    // 날짜 기본값
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('bulk-from').value = today;
+    const nextMonth = new Date(); nextMonth.setDate(nextMonth.getDate() + 30);
+    document.getElementById('bulk-to').value = nextMonth.toISOString().split('T')[0];
+    document.getElementById('bulk-err').style.display = 'none';
+    document.getElementById('bulk-preview').textContent = '';
+    openModal('modal-bulk-dispatch');
+  });
+
+  // 날짜 변경 시 예상 건수 미리보기
+  function updateBulkPreview() {
+    const from = new Date(document.getElementById('bulk-from').value);
+    const to   = new Date(document.getElementById('bulk-to').value);
+    const weekdaysOnly = document.getElementById('bulk-weekdays-only').checked;
+    if (!from || !to || isNaN(from) || isNaN(to) || from > to) {
+      document.getElementById('bulk-preview').textContent = '';
+      return;
+    }
+    let count = 0;
+    for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+      const dow = d.getDay();
+      if (!weekdaysOnly || (dow !== 0 && dow !== 6)) count++;
+    }
+    document.getElementById('bulk-preview').textContent = `예상 배정: ${count}건`;
+  }
+  ['bulk-from','bulk-to','bulk-weekdays-only'].forEach(id => {
+    document.getElementById(id).addEventListener('change', updateBulkPreview);
+  });
+
+  document.getElementById('bulk-save-btn').addEventListener('click', async function() {
+    const workerId  = parseInt(document.getElementById('bulk-worker-id').value);
+    const clientId  = parseInt(document.getElementById('bulk-client-id').value);
+    const from      = document.getElementById('bulk-from').value;
+    const to        = document.getElementById('bulk-to').value;
+    const rate      = parseInt(document.getElementById('bulk-rate').value) || 0;
+    const hours     = parseFloat(document.getElementById('bulk-hours').value) || 8;
+    const weekdays  = document.getElementById('bulk-weekdays-only').checked;
+    const errEl     = document.getElementById('bulk-err');
+    errEl.style.display = 'none';
+    if (!workerId || !clientId || !from || !to) {
+      errEl.textContent = '인력, 거래처, 날짜 범위를 모두 입력하세요';
+      errEl.style.display = 'block'; return;
+    }
+    this.disabled = true;
+    this.textContent = '등록 중...';
+    const d = await apiFetch('/api/dispatches/bulk', {
+      method: 'POST',
+      body: JSON.stringify({
+        worker_id: workerId, client_id: clientId,
+        from, to, hours, amount: Math.round(rate * hours),
+        weekdays_only: weekdays
+      })
+    }).catch(() => ({}));
+    this.disabled = false;
+    this.textContent = '일괄 등록';
+    if (d.ok) {
+      closeModal('modal-bulk-dispatch');
+      loadDispatch();
+    } else {
+      errEl.textContent = d.error || '등록 실패';
+      errEl.style.display = 'block';
+    }
+  });
 
   // 오버레이 클릭 닫기
   document.querySelectorAll('.modal-overlay').forEach(overlay => {
