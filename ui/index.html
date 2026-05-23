@@ -73,7 +73,7 @@ tr:hover td{background:#21262d}
 .stat-num{font-size:1.5rem;font-weight:700;color:#58a6ff}
 .stat-label{font-size:0.72rem;color:#8b949e;margin-top:0.25rem}
 .compliance-bar{height:8px;background:#21262d;border-radius:4px;overflow:hidden;margin-top:0.4rem}
-.compliance-bar-fill{height:100%;border-radius:4px;transition:width .4s}
+.compliance-bar-fill{height:100%;border-radius:4px;transition:width .4s;width:var(--fill-width, 0%)}
 .risk-row-warn td{background:#1a1500!important}
 .risk-row-over td{background:#1a0000!important}
 .dispatch-grid{display:grid;grid-template-columns:240px 240px 1fr;gap:0.75rem;align-items:start}
@@ -146,6 +146,15 @@ tr:hover td{background:#21262d}
 .dispatch-filter{display:flex;align-items:center;gap:0.5rem}
 .dispatch-date-input{background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.35rem 0.6rem;font-size:0.82rem}
 .dispatch-stats{display:flex;gap:1rem;font-size:0.78rem;color:#8b949e}
+
+/* 동적 표시 제어 */
+.visible{display:block!important}
+.color-green{color:#3fb950!important}
+.color-red{color:#f85149!important}
+.color-yellow{color:#d29922!important}
+.bg-green{background:#3fb950!important}
+.width-dynamic{--fill-width:0%}
+.width-dynamic::after{width:var(--fill-width)}
 </style>
 </head>
 <body>
@@ -204,7 +213,7 @@ tr:hover td{background:#21262d}
     <div class="stat" id="stat-compliance-box">
       <div class="stat-num stat-green" id="stat-compliance">-%</div>
       <div class="stat-label">규정 준수율</div>
-      <div class="compliance-bar"><div class="compliance-bar-fill stat-fill" id="compliance-fill" style="width:0%"></div></div>
+      <div class="compliance-bar"><div class="compliance-bar-fill stat-fill" id="compliance-fill"></div></div>
     </div>
   </div>
   <div id="client-status-cards" class="hidden">
@@ -904,7 +913,7 @@ function showCalDetail(dateStr, items) {
         <td><span class="badge ${badgeCls[it.status]||'badge-gray'}">${statusMap[it.status]||it.status}</span></td>
       </tr>`).join('')
     : '<tr><td colspan="6" class="empty-state">배정 없음</td></tr>';
-  detail.style.display = 'block';
+  detail.classList.add('visible');
 }
 
 document.getElementById('cal-prev').addEventListener('click', () => {
@@ -916,14 +925,14 @@ document.getElementById('cal-next').addEventListener('click', () => {
 
 // 뷰 전환
 document.getElementById('view-list-btn').addEventListener('click', () => {
-  document.getElementById('dispatch-list-view').style.display='block';
-  document.getElementById('dispatch-cal-view').style.display='none';
+  document.getElementById('dispatch-list-view').classList.add('visible');
+  document.getElementById('dispatch-cal-view').classList.remove('visible');
   document.getElementById('view-list-btn').classList.add('active');
   document.getElementById('view-cal-btn').classList.remove('active');
 });
 document.getElementById('view-cal-btn').addEventListener('click', () => {
-  document.getElementById('dispatch-list-view').style.display='none';
-  document.getElementById('dispatch-cal-view').style.display='block';
+  document.getElementById('dispatch-list-view').classList.remove('visible');
+  document.getElementById('dispatch-cal-view').classList.add('visible');
   document.getElementById('view-list-btn').classList.remove('active');
   document.getElementById('view-cal-btn').classList.add('active');
   calYear  = new Date().getFullYear();
@@ -961,11 +970,11 @@ async function doLogin() {
   const username = document.getElementById('login-username').value.trim();
   const pw       = document.getElementById('login-pw').value;
   const errEl    = document.getElementById('login-err');
-  errEl.style.display = 'none';
+  errEl.classList.remove('visible');
 
   if (!username || !pw) {
     errEl.textContent = '아이디와 비밀번호를 입력하세요';
-    errEl.style.display = 'block';
+    errEl.classList.add('visible');
     return;
   }
 
@@ -979,20 +988,20 @@ async function doLogin() {
     const data = await r.json();
     if (!r.ok || !data.access_token) {
       errEl.textContent = data.error_description || data.error || '로그인 실패';
-      errEl.style.display = 'block';
+      errEl.classList.add('visible');
       return;
     }
     token = data.access_token;
     localStorage.setItem('admin_token', token);
 
     // 역할 확인: worker/site-manager이면 해당 포털로
-    document.getElementById('login-detecting').style.display = 'block';
+    document.getElementById('login-detecting').classList.add('visible');
     const ah = {Authorization: 'Bearer ' + token};
     const [wMe, smMe] = await Promise.all([
       fetch('/api/worker/me', {headers: ah}).then(r => r.json()).catch(() => ({})),
       fetch('/api/site-manager/me', {headers: ah}).then(r => r.json()).catch(() => ({}))
     ]);
-    document.getElementById('login-detecting').style.display = 'none';
+    document.getElementById('login-detecting').classList.remove('visible');
 
     if (wMe.exists) {
       // 구직자 포털로
@@ -1014,7 +1023,7 @@ async function doLogin() {
     startDashRefresh();
   } catch(e) {
     errEl.textContent = '서버 연결 실패. dclub-auth(30100) 상태를 확인하세요.';
-    errEl.style.display = 'block';
+    errEl.classList.add('visible');
   } finally {
     document.getElementById('btn-login').disabled = false;
   }
@@ -1026,7 +1035,7 @@ function doLogout() {
   document.getElementById('login-overlay').classList.remove('hide');
   document.getElementById('login-username').value = '';
   document.getElementById('login-pw').value = '';
-  document.getElementById('login-err').style.display = 'none';
+  document.getElementById('login-err').classList.remove('visible');
 }
 
 // ── 탭 네비게이션 ──────────────────────────────────
@@ -1100,16 +1109,20 @@ async function loadDashboard() {
   const rate = compliance.compliance_rate ?? 100;
   document.getElementById('stat-compliance').textContent = rate + '%';
   const c = rate >= 90 ? '#3fb950' : rate >= 70 ? '#d29922' : '#f85149';
-  document.getElementById('stat-compliance').style.color = c;
-  document.getElementById('compliance-fill').style.width = rate + '%';
-  document.getElementById('compliance-fill').style.background = c;
+  const statEl = document.getElementById('stat-compliance');
+  statEl.classList.remove('color-green', 'color-yellow', 'color-red');
+  statEl.classList.add(rate >= 90 ? 'color-green' : rate >= 70 ? 'color-yellow' : 'color-red');
+  const fillEl = document.getElementById('compliance-fill');
+  fillEl.style.width = rate + '%';
+  fillEl.classList.remove('bg-green', 'color-yellow', 'color-red');
+  fillEl.classList.add(rate >= 90 ? 'bg-green' : rate >= 70 ? 'color-yellow' : 'color-red');
 
   // 위험 경보
   const risks = await apiFetch('/api/assignments/risk').catch(() => []);
   const alerts = Array.isArray(risks) ? risks.filter(r => r.days_elapsed >= 670) : [];
   const riskCard = document.getElementById('risk-card');
   if (alerts.length > 0) {
-    riskCard.style.display = 'block';
+    riskCard.classList.add('visible');
     document.getElementById('risk-count').textContent = `(${alerts.length}건)`;
     document.getElementById('risk-table').innerHTML = alerts.map(r => {
       const isOver = r.days_elapsed > 730;
@@ -1121,13 +1134,13 @@ async function loadDashboard() {
         <td><span class="badge ${isOver?'badge-red':'badge-blue'}">${isOver?'위반':'경고'}</span></td>
       </tr>`;
     }).join('');
-  } else { riskCard.style.display = 'none'; }
+  } else { riskCard.classList.remove('visible'); }
 
   // 계약 만료 임박
   const expiring = await apiFetch('/api/assignments/expiring').catch(() => []);
   const expiringCard = document.getElementById('expiring-card');
   if (Array.isArray(expiring) && expiring.length > 0) {
-    expiringCard.style.display = 'block';
+    expiringCard.classList.add('visible');
     document.getElementById('expiring-count').textContent = `(${expiring.length}건)`;
     document.getElementById('expiring-table').innerHTML = expiring.map(e => {
       const overdue = e.days_left < 0;
@@ -1139,13 +1152,13 @@ async function loadDashboard() {
         <td style="${cls}">${overdue ? '<b>만료됨</b>' : e.days_left + '일'}</td>
       </tr>`;
     }).join('');
-  } else { expiringCard.style.display = 'none'; }
+  } else { expiringCard.classList.remove('visible'); }
 
   // 미출근 현황
   const absentCard = document.getElementById('absent-card');
   const absentList = (absentData && absentData.absent) ? absentData.absent : [];
   if (absentList.length > 0) {
-    absentCard.style.display = 'block';
+    absentCard.classList.add('visible');
     document.getElementById('absent-count').textContent = `(${absentList.length}명)`;
     document.getElementById('absent-table').innerHTML = absentList.map(a => `
       <tr>
@@ -1154,13 +1167,13 @@ async function loadDashboard() {
         <td><a href="tel:${a.worker_phone||''}" style="color:#1a73e8">${a.worker_phone||'-'}</a></td>
         <td>${a.site_manager_name ? a.site_manager_name + (a.site_manager_phone ? ' · ' + a.site_manager_phone : '') : '<span style="color:#8b949e">미배정</span>'}</td>
       </tr>`).join('');
-  } else { absentCard.style.display = 'none'; }
+  } else { absentCard.classList.remove('visible'); }
 
   // 거래처별 실시간 카드
   const clientCardsWrap = document.getElementById('client-status-cards');
   const clientCardsGrid = document.getElementById('client-cards-grid');
   if (Array.isArray(clientSummary) && clientSummary.length > 0) {
-    clientCardsWrap.style.display = 'block';
+    clientCardsWrap.classList.add('visible');
     clientCardsGrid.innerHTML = clientSummary.map(c => {
       const rate = c.total > 0 ? Math.round(c.attended / c.total * 100) : 0;
       const barColor = rate >= 90 ? '#3fb950' : rate >= 60 ? '#d29922' : '#f85149';
@@ -1178,7 +1191,7 @@ async function loadDashboard() {
       </div>`;
     }).join('');
   } else {
-    clientCardsWrap.style.display = 'none';
+    clientCardsWrap.classList.remove('visible');
   }
 
   // 오늘 출퇴근
@@ -1224,7 +1237,7 @@ document.getElementById('worker-add-btn').addEventListener('click', function() {
   ['w-name','w-phone','w-bank','w-account'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('w-rate').value = '';
   document.getElementById('w-status').value = 'active';
-  document.getElementById('worker-err').style.display = 'none';
+  document.getElementById('worker-err').classList.remove('visible');
   openModal('modal-worker');
 });
 
@@ -1282,7 +1295,7 @@ document.getElementById('workers-table').addEventListener('click', async functio
   document.getElementById('w-bank').value = w.bank_name || '';
   document.getElementById('w-account').value = w.bank_account || '';
   document.getElementById('w-status').value = w.status || 'active';
-  document.getElementById('worker-err').style.display = 'none';
+  document.getElementById('worker-err').classList.remove('visible');
   openModal('modal-worker');
 });
 
@@ -1297,12 +1310,12 @@ document.getElementById('worker-save-btn').addEventListener('click', async funct
     status: document.getElementById('w-status').value
   };
   const errEl = document.getElementById('worker-err');
-  if (!data.name) { errEl.textContent = '이름을 입력하세요'; errEl.style.display='block'; return; }
+  if (!data.name) { errEl.textContent = '이름을 입력하세요'; errEl.classList.add('visible'); return; }
   const url = id ? `/api/workers/${id}` : '/api/workers';
   const method = id ? 'PUT' : 'POST';
   const d = await apiFetch(url, {method, body: JSON.stringify(data)});
   if (d.ok) { closeModal('modal-worker'); loadWorkers(); }
-  else { errEl.textContent = d.error || '저장 실패'; errEl.style.display='block'; }
+  else { errEl.textContent = d.error || '저장 실패'; errEl.classList.add('visible'); }
 });
 
 // ── 거래처 ──────────────────────────────────────────
@@ -1324,7 +1337,7 @@ document.getElementById('client-add-btn').addEventListener('click', function() {
   document.getElementById('modal-client-title').textContent = '거래처 추가';
   document.getElementById('client-id').value = '';
   ['c-name','c-contact','c-address'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('client-err').style.display = 'none';
+  document.getElementById('client-err').classList.remove('visible');
   openModal('modal-client');
 });
 
@@ -1338,7 +1351,7 @@ document.getElementById('clients-table').addEventListener('click', function(e) {
   document.getElementById('c-name').value = c.name || '';
   document.getElementById('c-contact').value = c.contact || '';
   document.getElementById('c-address').value = c.address || '';
-  document.getElementById('client-err').style.display = 'none';
+  document.getElementById('client-err').classList.remove('visible');
   openModal('modal-client');
 });
 
@@ -1350,12 +1363,12 @@ document.getElementById('client-save-btn').addEventListener('click', async funct
     address: document.getElementById('c-address').value
   };
   const errEl = document.getElementById('client-err');
-  if (!data.name) { errEl.textContent = '거래처명을 입력하세요'; errEl.style.display='block'; return; }
+  if (!data.name) { errEl.textContent = '거래처명을 입력하세요'; errEl.classList.add('visible'); return; }
   const url = id ? `/api/clients/${id}` : '/api/clients';
   const method = id ? 'PUT' : 'POST';
   const d = await apiFetch(url, {method, body: JSON.stringify(data)});
   if (d.ok) { closeModal('modal-client'); loadClients(); }
-  else { errEl.textContent = d.error || '저장 실패'; errEl.style.display='block'; }
+  else { errEl.textContent = d.error || '저장 실패'; errEl.classList.add('visible'); }
 });
 
 // ── 배정 ──────────────────────────────────────────────
@@ -1487,17 +1500,17 @@ document.getElementById('dispatch-submit-btn').addEventListener('click', async f
   };
   const errEl = document.getElementById('disp-err');
   const okEl  = document.getElementById('disp-ok');
-  errEl.style.display = 'none';
-  okEl.style.display = 'none';
+  errEl.classList.remove('visible');
+  okEl.classList.remove('visible');
   const r = await apiFetch('/api/dispatches', {method:'POST', body: JSON.stringify(data)});
   if (r.ok) {
     okEl.textContent = '✅ 배정 완료';
-    okEl.style.display = 'block';
+    okEl.classList.add('visible');
     selectedWorker = null; selectedClient = null;
-    setTimeout(() => { okEl.style.display = 'none'; loadDispatch(); }, 1000);
+    setTimeout(() => { okEl.classList.remove('visible'); loadDispatch(); }, 1000);
   } else {
     errEl.textContent = r.error || '배정 실패';
-    errEl.style.display = 'block';
+    errEl.classList.add('visible');
   }
 });
 
@@ -1512,11 +1525,11 @@ document.getElementById('edit-dispatch-save').addEventListener('click', async fu
   const dispatch_date = document.getElementById('edit-dispatch-date').value;
 
   const errEl = document.getElementById('edit-dispatch-err');
-  errEl.style.display = 'none';
+  errEl.classList.remove('visible');
 
   if (!worker_id || !client_id || !dispatch_date) {
     errEl.textContent = '필수 항목을 입력하세요';
-    errEl.style.display = 'block';
+    errEl.classList.add('visible');
     return;
   }
 
@@ -1534,7 +1547,7 @@ document.getElementById('edit-dispatch-save').addEventListener('click', async fu
     loadDispatch();
   } else {
     errEl.textContent = r.error || '수정 실패';
-    errEl.style.display = 'block';
+    errEl.classList.add('visible');
   }
 });
 
@@ -1546,11 +1559,11 @@ document.getElementById('copy-dispatch-save').addEventListener('click', async fu
   const srcId = document.getElementById('copy-dispatch-id').value;
   const newDate = document.getElementById('copy-dispatch-date').value;
   const errEl = document.getElementById('copy-dispatch-err');
-  errEl.style.display = 'none';
+  errEl.classList.remove('visible');
 
   if (!newDate) {
     errEl.textContent = '날짜를 선택하세요';
-    errEl.style.display = 'block';
+    errEl.classList.add('visible');
     return;
   }
 
@@ -1558,7 +1571,7 @@ document.getElementById('copy-dispatch-save').addEventListener('click', async fu
   const srcDispatch = (history || []).find(d => d.id == srcId);
   if (!srcDispatch) {
     errEl.textContent = '원본 배정을 찾을 수 없습니다';
-    errEl.style.display = 'block';
+    errEl.classList.add('visible');
     return;
   }
 
@@ -1579,7 +1592,7 @@ document.getElementById('copy-dispatch-save').addEventListener('click', async fu
     loadDispatch();
   } else {
     errEl.textContent = r.error || '복사 실패';
-    errEl.style.display = 'block';
+    errEl.classList.add('visible');
   }
 });
 
@@ -1618,7 +1631,7 @@ document.getElementById('dispatch-history-table').addEventListener('click', asyn
     document.getElementById('edit-dispatch-hours').value = dispatch.hours || 8;
     document.getElementById('edit-dispatch-amount').value = dispatch.amount || '';
     document.getElementById('edit-dispatch-memo').value = dispatch.memo || '';
-    document.getElementById('edit-dispatch-err').style.display = 'none';
+    document.getElementById('edit-dispatch-err').classList.remove('visible');
 
     openModal('modal-edit-dispatch');
   }
@@ -1630,7 +1643,7 @@ document.getElementById('dispatch-history-table').addEventListener('click', asyn
     // 모달 초기화
     document.getElementById('copy-dispatch-id').value = id;
     document.getElementById('copy-dispatch-date').value = today();
-    document.getElementById('copy-dispatch-err').style.display = 'none';
+    document.getElementById('copy-dispatch-err').classList.remove('visible');
 
     openModal('modal-copy-dispatch');
   }
@@ -1701,7 +1714,7 @@ document.getElementById('assign-add-btn').addEventListener('click', async functi
   document.getElementById('as-end').value = '';
   document.getElementById('as-rate').value = '';
   document.getElementById('as-memo').value = '';
-  document.getElementById('assign-err').style.display = 'none';
+  document.getElementById('assign-err').classList.remove('visible');
   openModal('modal-assign');
 });
 
@@ -1710,7 +1723,7 @@ document.getElementById('assignments-table').addEventListener('click', function(
   if (!btn) return;
   document.getElementById('terminate-id').value = btn.dataset.id;
   document.getElementById('terminate-date').value = today();
-  document.getElementById('terminate-err').style.display = 'none';
+  document.getElementById('terminate-err').classList.remove('visible');
   openModal('modal-terminate');
 });
 
@@ -1725,18 +1738,18 @@ document.getElementById('assign-save-btn').addEventListener('click', async funct
     memo: document.getElementById('as-memo').value
   };
   const errEl = document.getElementById('assign-err');
-  if (!data.start_date) { errEl.textContent = '시작일을 입력하세요'; errEl.style.display='block'; return; }
+  if (!data.start_date) { errEl.textContent = '시작일을 입력하세요'; errEl.classList.add('visible'); return; }
   const url = id ? `/api/assignments/${id}` : '/api/assignments';
   const method = id ? 'PUT' : 'POST';
   const d = await apiFetch(url, {method, body: JSON.stringify(data)});
   if (d.ok) { closeModal('modal-assign'); loadAssignments(); }
-  else { errEl.textContent = d.error || '저장 실패'; errEl.style.display='block'; }
+  else { errEl.textContent = d.error || '저장 실패'; errEl.classList.add('visible'); }
 });
 
 document.getElementById('terminate-save-btn').addEventListener('click', async function() {
   const id = document.getElementById('terminate-id').value;
   const end_date = document.getElementById('terminate-date').value;
-  if (!end_date) { document.getElementById('terminate-err').textContent='종료일을 입력하세요'; document.getElementById('terminate-err').style.display='block'; return; }
+  if (!end_date) { document.getElementById('terminate-err').textContent='종료일을 입력하세요'; document.getElementById('terminate-err').classList.add('visible'); return; }
   const d = await apiFetch('/api/assignments/' + id + '/terminate', {method:'POST', body: JSON.stringify({end_date})});
   if (d.ok) { closeModal('modal-terminate'); loadAssignments(); }
 });
@@ -1771,7 +1784,7 @@ document.getElementById('att-add-btn').addEventListener('click', async function(
   document.getElementById('att-out').value = '';
   document.getElementById('att-break').value = 60;
   document.getElementById('att-memo').value = '';
-  document.getElementById('att-err').style.display = 'none';
+  document.getElementById('att-err').classList.remove('visible');
   openModal('modal-att');
 });
 
@@ -1785,10 +1798,10 @@ document.getElementById('att-save-btn').addEventListener('click', async function
     memo: document.getElementById('att-memo').value
   };
   const errEl = document.getElementById('att-err');
-  if (!data.work_date) { errEl.textContent = '날짜를 입력하세요'; errEl.style.display='block'; return; }
+  if (!data.work_date) { errEl.textContent = '날짜를 입력하세요'; errEl.classList.add('visible'); return; }
   const d = await apiFetch('/api/attendance', {method:'POST', body: JSON.stringify(data)});
   if (d.ok) { closeModal('modal-att'); loadAttendance(); }
-  else { errEl.textContent = d.error || '저장 실패'; errEl.style.display='block'; }
+  else { errEl.textContent = d.error || '저장 실패'; errEl.classList.add('visible'); }
 });
 
 // ── 급여 ──────────────────────────────────────────────
@@ -1892,10 +1905,10 @@ document.getElementById('payroll-calc-btn').addEventListener('click', async func
   const lastDay  = new Date(now.getFullYear(), now.getMonth()+1, 0).toISOString().slice(0,10);
   document.getElementById('pay-from').value = firstDay;
   document.getElementById('pay-to').value = lastDay;
-  document.getElementById('pay-preview').style.display = 'none';
+  document.getElementById('pay-preview').classList.remove('visible');
   document.getElementById('pay-save-btn').disabled = true;
-  document.getElementById('payroll-err').style.display = 'none';
-  document.getElementById('payroll-ok').style.display = 'none';
+  document.getElementById('payroll-err').classList.remove('visible');
+  document.getElementById('payroll-ok').classList.remove('visible');
   openModal('modal-payroll');
 });
 
@@ -1907,16 +1920,16 @@ document.getElementById('pay-preview-btn').addEventListener('click', async funct
     to: document.getElementById('pay-to').value
   };
   const errEl = document.getElementById('payroll-err');
-  if (!body.worker_id || !body.from || !body.to) { errEl.textContent = '모두 입력하세요'; errEl.style.display='block'; return; }
+  if (!body.worker_id || !body.from || !body.to) { errEl.textContent = '모두 입력하세요'; errEl.classList.add('visible'); return; }
   payCalcData = await apiFetch('/api/payroll/calc', {method:'POST', body: JSON.stringify(body)});
   document.getElementById('pp-days').textContent = payCalcData.work_days + '일';
   document.getElementById('pp-hours').textContent = (payCalcData.total_hours||0).toFixed(1) + 'h';
   document.getElementById('pp-gross').textContent = fmtW(payCalcData.gross_pay);
   document.getElementById('pp-deduction').textContent = fmtW(payCalcData.deduction);
   document.getElementById('pp-net').textContent = fmtW(payCalcData.net_pay);
-  document.getElementById('pay-preview').style.display = 'block';
+  document.getElementById('pay-preview').classList.add('visible');
   document.getElementById('pay-save-btn').disabled = false;
-  errEl.style.display = 'none';
+  errEl.classList.remove('visible');
 });
 
 document.getElementById('pay-save-btn').addEventListener('click', async function() {
@@ -1924,7 +1937,7 @@ document.getElementById('pay-save-btn').addEventListener('click', async function
   const d = await apiFetch('/api/payroll', {method:'POST', body: JSON.stringify(payCalcData)});
   if (d.ok) {
     document.getElementById('payroll-ok').textContent = '✅ 저장 완료';
-    document.getElementById('payroll-ok').style.display = 'block';
+    document.getElementById('payroll-ok').classList.add('visible');
     this.disabled = true;
     setTimeout(() => { closeModal('modal-payroll'); loadPayroll(); }, 800);
   }
@@ -1959,19 +1972,19 @@ document.getElementById('cp-link-btn').addEventListener('click', async () => {
   const sub = document.getElementById('cp-link-user-sub').value.trim();
   const clientId = document.getElementById('cp-link-client-id').value;
   const msg = document.getElementById('cp-link-msg');
-  if (!sub || !clientId) { msg.style.color='#f85149'; msg.textContent='user_sub와 거래처를 모두 선택하세요'; return; }
+  if (!sub || !clientId) { msg.classList.add('color-red'); msg.textContent='user_sub와 거래처를 모두 선택하세요'; return; }
   const d = await apiFetch('/api/admin/client-portal/link', {
     method: 'POST',
     body: JSON.stringify({ client_id: parseInt(clientId), user_sub: sub })
   });
   if (d.ok) {
-    msg.style.color = '#3fb950';
+    msg.classList.remove('color-red'); msg.classList.add('color-green');
     msg.textContent = '✅ 연결 완료';
     document.getElementById('cp-link-user-sub').value = '';
     document.getElementById('cp-link-client-id').value = '';
     loadClientPortal();
   } else {
-    msg.style.color = '#f85149';
+    msg.classList.add('color-red');
     msg.textContent = '연결 실패';
   }
 });
@@ -2022,7 +2035,7 @@ document.getElementById('sm-list-wrap').addEventListener('click', async function
     const name = assignBtn.dataset.name;
     document.getElementById('sm-assign-mid').value  = mid;
     document.getElementById('sm-assign-name').value = name;
-    document.getElementById('sm-assign-err').style.display = 'none';
+    document.getElementById('sm-assign-err').classList.remove('visible');
 
     // 아직 연결되지 않은 거래처만 표시
     const sm = siteManagers.find(s => s.id == mid);
@@ -2055,13 +2068,13 @@ document.getElementById('sm-assign-save').addEventListener('click', async functi
   const mid = document.getElementById('sm-assign-mid').value;
   const cid = document.getElementById('sm-assign-client').value;
   const errEl = document.getElementById('sm-assign-err');
-  if (!cid) { errEl.textContent = '거래처를 선택하세요'; errEl.style.display='block'; return; }
+  if (!cid) { errEl.textContent = '거래처를 선택하세요'; errEl.classList.add('visible'); return; }
   const d = await apiFetch('/api/admin/site-managers/assign-client', {
     method: 'POST',
     body: JSON.stringify({site_manager_id: parseInt(mid), client_id: parseInt(cid)})
   });
   if (d.ok) { closeModal('modal-sm-assign'); loadSiteManagers(); }
-  else { errEl.textContent = d.error || '연결 실패'; errEl.style.display='block'; }
+  else { errEl.textContent = d.error || '연결 실패'; errEl.classList.add('visible'); }
 });
 
 // ── 청구 관리 ──────────────────────────────────────────
@@ -2141,8 +2154,10 @@ async function loadAnalytics() {
   const total = kpi.total_dispatches || 0;
   const attended = kpi.attended_dispatches || 0;
   const rate = total > 0 ? Math.round(attended / total * 100) : 0;
-  document.getElementById('ak-attend-rate').textContent = rate + '%';
-  document.getElementById('ak-attend-rate').style.color = rate >= 90 ? '#3fb950' : rate >= 70 ? '#d29922' : '#f85149';
+  const attendRateEl = document.getElementById('ak-attend-rate');
+  attendRateEl.textContent = rate + '%';
+  attendRateEl.classList.remove('color-green', 'color-yellow', 'color-red');
+  attendRateEl.classList.add(rate >= 90 ? 'color-green' : rate >= 70 ? 'color-yellow' : 'color-red');
   document.getElementById('ak-workers').textContent = kpi.active_workers || 0;
   document.getElementById('ak-amount').textContent = fmtW(kpi.total_amount || 0);
 
@@ -2197,8 +2212,8 @@ document.getElementById('cfg-save-btn').addEventListener('click', function() {
   localStorage.setItem('cfg_tax_rate',    document.getElementById('cfg-tax-rate').value);
   const ok = document.getElementById('cfg-ok');
   ok.textContent = '✅ 설정 저장됨';
-  ok.style.display = 'block';
-  setTimeout(() => ok.style.display = 'none', 2000);
+  ok.classList.add('visible');
+  setTimeout(() => ok.classList.remove('visible'), 2000);
 });
 
 async function loadProblemList() {
@@ -2257,7 +2272,7 @@ function bindModalEvents() {
     document.getElementById('bulk-from').value = today;
     const nextMonth = new Date(); nextMonth.setDate(nextMonth.getDate() + 30);
     document.getElementById('bulk-to').value = nextMonth.toISOString().split('T')[0];
-    document.getElementById('bulk-err').style.display = 'none';
+    document.getElementById('bulk-err').classList.remove('visible');
     document.getElementById('bulk-preview').textContent = '';
     openModal('modal-bulk-dispatch');
   });
@@ -2291,10 +2306,10 @@ function bindModalEvents() {
     const hours     = parseFloat(document.getElementById('bulk-hours').value) || 8;
     const weekdays  = document.getElementById('bulk-weekdays-only').checked;
     const errEl     = document.getElementById('bulk-err');
-    errEl.style.display = 'none';
+    errEl.classList.remove('visible');
     if (!workerId || !clientId || !from || !to) {
       errEl.textContent = '인력, 거래처, 날짜 범위를 모두 입력하세요';
-      errEl.style.display = 'block'; return;
+      errEl.classList.add('visible'); return;
     }
     this.disabled = true;
     this.textContent = '등록 중...';
@@ -2313,7 +2328,7 @@ function bindModalEvents() {
       loadDispatch();
     } else {
       errEl.textContent = d.error || '등록 실패';
-      errEl.style.display = 'block';
+      errEl.classList.add('visible');
     }
   });
 
