@@ -120,3 +120,42 @@
      HAVING total > 0
      ORDER BY total DESC"
     [$date $date]))
+
+;; no-show 처리: 배정 취소 + 신뢰도 차감
+(defn dispatches-no-show [$db $dispatch-id]
+  (let [[$rows (db-query $db
+    "SELECT d.worker_id FROM dispatches d WHERE d.id=?"
+    [$dispatch-id])]]
+    (if (= (length $rows) 0)
+      {:ok false :error "dispatch not found"}
+      (let [[$worker-id (get (nth $rows 0) "worker_id")]]
+        (db-exec $db
+          "UPDATE dispatches SET status='no_show', updated_at=datetime('now','localtime') WHERE id=?"
+          [$dispatch-id])
+        (db-exec $db
+          "UPDATE workers SET
+            trust_score=MAX(0, COALESCE(trust_score,100) - 10),
+            no_show_count=COALESCE(no_show_count,0) + 1
+           WHERE id=?"
+          [$worker-id])
+        {:ok true :worker_id $worker-id}))))
+
+;; 배정 완료 처리 (퇴근 후 정산 자동화)
+(defn dispatches-complete [$db $dispatch-id $actual-hours]
+  (let [[$rows (db-query $db
+    "SELECT d.*, w.hourly_rate
+     FROM dispatches d
+     JOIN workers w ON d.worker_id=w.id
+     WHERE d.id=?"
+    [$dispatch-id])]]
+    (if (= (length $rows) 0)
+      {:ok false :error "dispatch not found"}
+      (let [[$d (nth $rows 0)]
+            [$hours (or $actual-hours (get $d "hours") 8)]
+            [$rate (or (get $d "hourly_rate") 0)]
+            [$amount (int (* $hours $rate))]]
+        (db-exec $db
+          "UPDATE dispatches SET status='completed', actual_hours=?,
+           updated_at=datetime('now','localtime') WHERE id=?"
+          [$hours $dispatch-id])
+        {:ok true :actual_hours $hours :amount $amount}))))

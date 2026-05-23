@@ -931,13 +931,23 @@ async function loadDispatch() {
       const g = groups[d.status] || groups.pending;
       g.items.push(d);
     });
-    const rowHTML = d => `<tr>
-      <td>${d.worker_name||'-'}</td><td>${d.client_name||'-'}</td>
-      <td>${d.hours||8}h ${d.start_time?'<span style="color:#8b949e">('+d.start_time+')</span>':''}</td>
-      <td>${fmtW(d.amount)}</td><td>${d.memo||'-'}</td>
-      <td></td>
-      <td><button class="btn btn-danger btn-sm" data-action="delete-dispatch" data-id="${d.id}">삭제</button></td>
-    </tr>`;
+    const rowHTML = d => {
+      let actionBtns = '';
+      if (d.status === 'pending') {
+        actionBtns = `<button class="btn btn-ghost btn-sm" data-action="confirm-dispatch" data-id="${d.id}" title="확정">✅</button>
+                      <button class="btn btn-ghost btn-sm" data-action="noshow-dispatch" data-id="${d.id}" title="미출근">❌</button>`;
+      } else if (d.status === 'confirmed') {
+        actionBtns = `<button class="btn btn-ghost btn-sm" data-action="complete-dispatch" data-id="${d.id}" title="완료처리">🏁</button>
+                      <button class="btn btn-ghost btn-sm" data-action="noshow-dispatch" data-id="${d.id}" title="미출근">❌</button>`;
+      }
+      return `<tr>
+        <td>${d.worker_name||'-'}</td><td>${d.client_name||'-'}</td>
+        <td>${d.hours||8}h ${d.start_time?'<span style="color:#8b949e">('+d.start_time+')</span>':''}</td>
+        <td>${fmtW(d.amount)}</td><td>${d.memo||'-'}</td>
+        <td>${actionBtns}</td>
+        <td><button class="btn btn-danger btn-sm" data-action="delete-dispatch" data-id="${d.id}">삭제</button></td>
+      </tr>`;
+    };
     htb.innerHTML = Object.entries(groups)
       .filter(([,g]) => g.items.length > 0)
       .map(([,g]) => `
@@ -1014,11 +1024,38 @@ document.getElementById('dispatch-submit-btn').addEventListener('click', async f
 });
 
 document.getElementById('dispatch-history-table').addEventListener('click', async function(e) {
-  const btn = e.target.closest('[data-action="delete-dispatch"]');
+  const btn = e.target.closest('[data-action]');
   if (!btn) return;
-  if (!confirm('배정을 삭제하시겠습니까?')) return;
-  const r = await apiFetch('/api/dispatches/' + btn.dataset.id, {method: 'DELETE'});
-  if (r.ok) loadDispatch();
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+
+  if (action === 'delete-dispatch') {
+    if (!confirm('배정을 삭제하시겠습니까?')) return;
+    const r = await apiFetch('/api/dispatches/' + id, {method: 'DELETE'});
+    if (r.ok) loadDispatch();
+  }
+  else if (action === 'confirm-dispatch') {
+    const r = await apiFetch('/api/dispatches/' + id + '/status', {
+      method: 'POST', body: JSON.stringify({status: 'confirmed'})
+    });
+    if (r.ok) loadDispatch();
+    else alert(r.error || '확정 실패');
+  }
+  else if (action === 'noshow-dispatch') {
+    if (!confirm('미출근 처리하시겠습니까?\n신뢰도가 10점 감소합니다.')) return;
+    const r = await apiFetch('/api/dispatches/' + id + '/no-show', {method: 'POST'});
+    if (r.ok) { loadDispatch(); loadDashboard(); }
+    else alert(r.error || '처리 실패');
+  }
+  else if (action === 'complete-dispatch') {
+    const hrs = prompt('실제 근무시간을 입력하세요 (기본 8h)', '8');
+    if (hrs === null) return;
+    const r = await apiFetch('/api/dispatches/' + id + '/complete', {
+      method: 'POST', body: JSON.stringify({actual_hours: parseFloat(hrs) || 8})
+    });
+    if (r.ok) loadDispatch();
+    else alert(r.error || '완료 처리 실패');
+  }
 });
 
 // ── 계약 ──────────────────────────────────────────────
@@ -1477,12 +1514,10 @@ async function loadProblemList() {
 }
 
 async function markNoShow(dispatchId) {
-  if (!confirm('미출근 처리하시겠습니까? (신뢰도가 감소합니다)')) return;
-  await apiFetch(`/api/dispatches/${dispatchId}/status`, {
-    method: 'POST',
-    body: JSON.stringify({status: 'cancelled', memo: '무단결근'})
-  });
-  loadProblemList();
+  if (!confirm('미출근 처리하시겠습니까? (신뢰도 -10점)')) return;
+  const r = await apiFetch(`/api/dispatches/${dispatchId}/no-show`, {method: 'POST'});
+  if (r.ok) { loadProblemList(); loadDashboard(); }
+  else alert(r.error || '처리 실패');
 }
 
 document.getElementById('problem-refresh-btn').addEventListener('click', loadProblemList);

@@ -116,6 +116,7 @@
   (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN risk_level TEXT DEFAULT 'low'" []) (catch e nil))
   (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN description TEXT" []) (catch e nil))
   (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN contract_template_id INTEGER" []) (catch e nil))
+  (try (db-exec $db "ALTER TABLE dispatches ADD COLUMN actual_hours REAL" []) (catch e nil))
 
   ;; attendance 컬럼 추가
   (try (db-exec $db "ALTER TABLE attendance ADD COLUMN dispatch_id INTEGER" []) (catch e nil))

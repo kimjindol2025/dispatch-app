@@ -108,7 +108,9 @@
 (server-get "/api/dispatches/workers-available" "handle-workers-available")
 (server-post "/api/dispatches" "handle-dispatches-create")
 (server-put "/api/dispatches/:id" "handle-dispatches-update")
-(server-post "/api/dispatches/:id/status" "handle-dispatches-status")
+(server-post "/api/dispatches/:id/status"   "handle-dispatches-status")
+(server-post "/api/dispatches/:id/no-show"  "handle-dispatches-no-show")
+(server-post "/api/dispatches/:id/complete" "handle-dispatches-complete")
 (server-delete "/api/dispatches/:id" "handle-dispatches-delete")
 
 ;; 규정 준수

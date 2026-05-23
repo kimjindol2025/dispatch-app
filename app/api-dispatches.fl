@@ -101,3 +101,24 @@
       (server-status 401 {:error "unauthorized"})
       (let [[$date (or (get (get $req "query") "date") "")]]
         (server-json (dispatches-client-summary $DB $date))))))
+
+(defn handle-dispatches-no-show [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$id (get (get $req "params") "id")]
+            [$result (dispatches-no-show $DB $id)]]
+        (if (get $result "ok")
+          (server-json $result)
+          (server-status 400 $result))))))
+
+(defn handle-dispatches-complete [$req]
+  (let [[$u (auth-check $req)]]
+    (if (nil? $u)
+      (server-status 401 {:error "unauthorized"})
+      (let [[$id (get (get $req "params") "id")]
+            [$actual-hours (get (get $req "body") "actual_hours")]
+            [$result (dispatches-complete $DB $id $actual-hours)]]
+        (if (get $result "ok")
+          (server-json $result)
+          (server-status 400 $result))))))
