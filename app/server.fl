@@ -66,10 +66,8 @@
 
 ;; ── UI ──────────────────────────────────────────────
 (defn handle-index [$req]
-  (let [[$html (file-read "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/ui/index.html")]
-        [$nonce "dispatch-v1-safe"]
-        [$html-with-nonce (str-replace $html "<style>" (str "<style nonce=\"" $nonce "\">"))]]
-    (server-html $html-with-nonce)))
+  (let [[$html (file-read "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/ui/index.html")]]
+    (server-html $html)))
 
 (defn handle-manifest [$req]
   (server-json {
