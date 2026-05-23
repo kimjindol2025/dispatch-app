@@ -900,10 +900,10 @@ async function doLogin() {
 
   document.getElementById('btn-login').disabled = true;
   try {
-    const r = await fetch('/proxy/login', {
+    const r = await fetch('/dev/login', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({username, password: pw})
+      body: JSON.stringify({email: username, password: pw})
     });
     const data = await r.json();
     if (!r.ok || !data.access_token) {

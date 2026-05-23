@@ -40,6 +40,7 @@
 
 ;; ── 로그인 프록시 ──────────────────────────────────────
 (define AUTH_SRV "http://localhost:30100")
+(define JWT_SECRET "dispatch-app-secret-v1")
 
 (defn handle-proxy-login [$req]
   (let [[$res (http-request "POST"
@@ -49,6 +50,19 @@
     (try
       (server-json (json-parse (get $res "body")))
       (catch e (server-json {:error "parse_error"})))))
+
+;; ── 로컬 테스트 로그인 (/dev/login) ──
+(defn handle-dev-login [$req]
+  (let [[$body (get $req "body")]
+        [$email (get $body "email")]
+        [$role (cond
+                 (= $email "admin@test.com") "admin"
+                 (= $email "worker@test.com") "worker"
+                 (= $email "manager@test.com") "manager"
+                 (= $email "client@test.com") "client"
+                 :else "user")]
+        [$token (auth-jwt-sign {:sub $email :role $role} $JWT_SECRET)]]
+    (server-json {:token $token :email $email :role $role})))
 
 ;; ── UI ──────────────────────────────────────────────
 (defn handle-index [$req]
@@ -71,6 +85,7 @@
 (server-get "/" "handle-index")
 (server-get "/manifest.json" "handle-manifest")
 (server-post "/proxy/login" "handle-proxy-login")
+(server-post "/dev/login" "handle-dev-login")
 
 ;; 인력
 (server-get "/api/workers" "handle-workers-list")
