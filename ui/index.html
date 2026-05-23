@@ -346,7 +346,9 @@ tr:hover td{background:#21262d}
     <div class="stat"><div class="stat-num" id="ps-net" style="color:#3fb950">-</div><div class="stat-label">실지급 합계</div></div>
   </div>
   <div class="card">
-    <div class="card-title">인력별 급여 내역</div>
+    <div class="card-title">인력별 급여 내역
+      <button class="btn btn-primary btn-sm" id="payroll-pay-all-btn">✅ 미지급 전체 지급완료</button>
+    </div>
     <table><thead><tr><th>이름</th><th>기간</th><th>근무시간</th><th>지급액</th><th>공제</th><th>실지급</th><th>상태</th><th></th></tr></thead>
     <tbody id="payroll-table"></tbody>
   </table></div>
@@ -1628,6 +1630,25 @@ async function loadPayroll() {
 }
 
 document.getElementById('payroll-refresh-btn').addEventListener('click', loadPayroll);
+
+// 미지급 전체 지급완료
+document.getElementById('payroll-pay-all-btn').addEventListener('click', async function() {
+  const month = document.getElementById('payroll-month').value || currentPayrollMonth();
+  const [y,m] = month.split('-');
+  const from = `${y}-${m}-01`;
+  const lastDay = new Date(+y,+m,0).getDate();
+  const to   = `${y}-${m}-${String(lastDay).padStart(2,'0')}`;
+  const list = await apiFetch(`/api/payroll?from=${from}&to=${to}`).catch(()=>[]);
+  const pending = Array.isArray(list) ? list.filter(p => p.status === 'pending') : [];
+  if (!pending.length) { alert('미지급 항목이 없습니다'); return; }
+  if (!confirm(`${pending.length}명 급여를 일괄 지급완료 처리합니까?`)) return;
+  this.disabled = true; this.textContent = '처리 중...';
+  for (const p of pending) {
+    await apiFetch(`/api/payroll/${p.id}/paid`, {method:'POST', body:JSON.stringify({})}).catch(()=>null);
+  }
+  this.disabled = false; this.textContent = '✅ 미지급 전체 지급완료';
+  loadPayroll();
+});
 
 // 전체 인력 일괄 급여 계산
 document.getElementById('payroll-calc-all-btn').addEventListener('click', async function() {
