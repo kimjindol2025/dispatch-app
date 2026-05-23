@@ -125,6 +125,7 @@ tr:hover td{background:#21262d}
   <button class="nav-tab" data-page="attendance">출퇴근</button>
   <button class="nav-tab" data-page="payroll">급여</button>
   <button class="nav-tab" data-page="sitemanagers">현장 소장</button>
+  <button class="nav-tab" data-page="clientportal">고객사 포털</button>
   <button class="nav-tab" data-page="billing">청구</button>
   <button class="nav-tab" data-page="analytics">분석</button>
   <button class="nav-tab" data-page="settings">설정</button>
@@ -282,6 +283,36 @@ tr:hover td{background:#21262d}
     <div id="sm-list-wrap">
       <div class="empty-state">데이터 로딩 중...</div>
     </div>
+  </div>
+</div>
+
+<!-- 고객사 포털 연결 관리 -->
+<div id="page-clientportal" class="page">
+  <div class="card">
+    <div class="card-title">
+      고객사 포털 계정 연결
+      <span style="font-size:0.75rem;color:#8b949e;font-weight:400">거래처 담당자가 포털(40108)에 로그인할 수 있도록 계정을 연결합니다</span>
+    </div>
+    <div style="background:#1c2433;border:1px solid #30363d;border-radius:8px;padding:0.85rem;margin-bottom:1rem;font-size:0.78rem;color:#8b949e">
+      📌 <strong style="color:#58a6ff">연결 방법</strong>: 담당자가 dclub 계정으로 로그인 후 <code style="background:#0d1117;padding:0.1rem 0.3rem;border-radius:4px">localhost:40108</code>에 접속하면
+      <code style="background:#0d1117;padding:0.1rem 0.3rem;border-radius:4px">user_sub</code> 확인 후 아래에서 거래처와 연결하세요.
+    </div>
+    <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap">
+      <input id="cp-link-user-sub" placeholder="user_sub (JWT sub값)" style="flex:1;min-width:200px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.4rem 0.6rem;font-size:0.82rem">
+      <select id="cp-link-client-id" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.4rem 0.6rem;font-size:0.82rem;min-width:150px">
+        <option value="">거래처 선택</option>
+      </select>
+      <button class="btn btn-primary btn-sm" id="cp-link-btn">연결</button>
+    </div>
+    <div id="cp-link-msg" style="font-size:0.78rem;margin-bottom:0.5rem"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">거래처 포털 연결 현황</div>
+    <table><thead><tr><th>거래처명</th><th>담당자</th><th>연결 계정(sub)</th><th>상태</th></tr></thead>
+    <tbody id="cp-status-table">
+      <tr><td colspan="4" class="empty-state">로딩 중...</td></tr>
+    </tbody>
+    </table>
   </div>
 </div>
 
@@ -630,6 +661,7 @@ function bindNavEvents() {
       if (this.dataset.page === 'attendance')   loadAttendance();
       if (this.dataset.page === 'payroll')      loadPayroll();
       if (this.dataset.page === 'sitemanagers') loadSiteManagers();
+      if (this.dataset.page === 'clientportal') loadClientPortal();
       if (this.dataset.page === 'billing')      { document.getElementById('billing-month').value = currentMonth(); loadBilling(); }
       if (this.dataset.page === 'analytics')    { document.getElementById('analytics-month').value = currentMonth(); loadAnalytics(); }
       if (this.dataset.page === 'settings')     { loadSettings(); loadProblemList(); }
@@ -1262,6 +1294,52 @@ document.getElementById('pay-save-btn').addEventListener('click', async function
     document.getElementById('payroll-ok').style.display = 'block';
     this.disabled = true;
     setTimeout(() => { closeModal('modal-payroll'); loadPayroll(); }, 800);
+  }
+});
+
+// ── 고객사 포털 연결 ────────────────────────────────────
+async function loadClientPortal() {
+  const cs = await apiFetch('/api/clients').catch(() => []);
+  const list = Array.isArray(cs) ? cs : [];
+
+  // 거래처 선택 드롭다운 채우기
+  const sel = document.getElementById('cp-link-client-id');
+  sel.innerHTML = '<option value="">거래처 선택</option>' +
+    list.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+  // 연결 현황 테이블
+  const tbody = document.getElementById('cp-status-table');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">등록된 거래처가 없습니다</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(c => {
+    const linked = c.user_sub ? `<code style="font-size:0.72rem;background:#0d1117;padding:0.1rem 0.3rem;border-radius:4px">${c.user_sub.substring(0,20)}...</code>` : '-';
+    const badge = c.user_sub
+      ? '<span class="badge badge-green">연결됨</span>'
+      : '<span class="badge badge-gray">미연결</span>';
+    return `<tr><td>${c.name}</td><td>${c.contact||'-'}</td><td>${linked}</td><td>${badge}</td></tr>`;
+  }).join('');
+}
+
+document.getElementById('cp-link-btn').addEventListener('click', async () => {
+  const sub = document.getElementById('cp-link-user-sub').value.trim();
+  const clientId = document.getElementById('cp-link-client-id').value;
+  const msg = document.getElementById('cp-link-msg');
+  if (!sub || !clientId) { msg.style.color='#f85149'; msg.textContent='user_sub와 거래처를 모두 선택하세요'; return; }
+  const d = await apiFetch('/api/admin/client-portal/link', {
+    method: 'POST',
+    body: JSON.stringify({ client_id: parseInt(clientId), user_sub: sub })
+  });
+  if (d.ok) {
+    msg.style.color = '#3fb950';
+    msg.textContent = '✅ 연결 완료';
+    document.getElementById('cp-link-user-sub').value = '';
+    document.getElementById('cp-link-client-id').value = '';
+    loadClientPortal();
+  } else {
+    msg.style.color = '#f85149';
+    msg.textContent = '연결 실패';
   }
 });
 
