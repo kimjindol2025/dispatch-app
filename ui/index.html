@@ -269,11 +269,21 @@ tr:hover td{background:#21262d}
 
 <!-- 급여 -->
 <div id="page-payroll" class="page">
+  <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap">
+    <label style="font-size:0.82rem;color:#8b949e">정산월</label>
+    <input type="month" id="payroll-month" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.35rem 0.6rem;font-size:0.82rem">
+    <button class="btn btn-ghost btn-sm" id="payroll-refresh-btn">조회</button>
+    <button class="btn btn-primary btn-sm" id="payroll-calc-all-btn">💰 전체 일괄 계산</button>
+    <button class="btn btn-primary btn-sm" id="payroll-calc-btn" style="margin-left:auto">+ 개별 계산</button>
+  </div>
+  <div class="stat-grid" id="payroll-summary-row" style="margin-bottom:1rem">
+    <div class="stat"><div class="stat-num" id="ps-workers">-</div><div class="stat-label">대상 인원</div></div>
+    <div class="stat"><div class="stat-num" id="ps-total-hours">-</div><div class="stat-label">총 근무시간</div></div>
+    <div class="stat"><div class="stat-num" id="ps-gross">-</div><div class="stat-label">지급 총액</div></div>
+    <div class="stat"><div class="stat-num" id="ps-net" style="color:#3fb950">-</div><div class="stat-label">실지급 합계</div></div>
+  </div>
   <div class="card">
-    <div class="card-title">
-      급여 계산
-      <button class="btn btn-primary btn-sm" id="payroll-calc-btn">급여 계산</button>
-    </div>
+    <div class="card-title">인력별 급여 내역</div>
     <table><thead><tr><th>이름</th><th>기간</th><th>근무시간</th><th>지급액</th><th>공제</th><th>실지급</th><th>상태</th><th></th></tr></thead>
     <tbody id="payroll-table"></tbody>
   </table></div>
@@ -695,7 +705,7 @@ function bindNavEvents() {
       if (this.dataset.page === 'dispatch')     loadDispatch();
       if (this.dataset.page === 'assignments')  loadAssignments();
       if (this.dataset.page === 'attendance')   loadAttendance();
-      if (this.dataset.page === 'payroll')      loadPayroll();
+      if (this.dataset.page === 'payroll')      { document.getElementById('payroll-month').value = currentPayrollMonth(); loadPayroll(); }
       if (this.dataset.page === 'sitemanagers') loadSiteManagers();
       if (this.dataset.page === 'clientportal') loadClientPortal();
       if (this.dataset.page === 'billing')      { document.getElementById('billing-month').value = currentMonth(); loadBilling(); }
@@ -1278,13 +1288,31 @@ document.getElementById('att-save-btn').addEventListener('click', async function
 });
 
 // ── 급여 ──────────────────────────────────────────────
+function currentPayrollMonth() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+
 async function loadPayroll() {
-  const list = await apiFetch('/api/payroll').catch(() => []);
+  const month = document.getElementById('payroll-month').value || currentPayrollMonth();
+  document.getElementById('payroll-month').value = month;
+  const [y, m] = month.split('-');
+  const from = `${y}-${m}-01`;
+  const lastDay = new Date(+y, +m, 0).getDate();
+  const to   = `${y}-${m}-${String(lastDay).padStart(2,'0')}`;
+  const list = await apiFetch(`/api/payroll?from=${from}&to=${to}`).catch(() => []);
   const tb = document.getElementById('payroll-table');
   if (!Array.isArray(list) || !list.length) {
     tb.innerHTML = '<tr><td colspan="8" style="color:#8b949e;text-align:center;padding:1rem">급여 기록 없음</td></tr>';
+    // 요약 초기화
+    ['ps-workers','ps-total-hours','ps-gross','ps-net'].forEach(id => document.getElementById(id).textContent = '-');
     return;
   }
+  // 요약 집계
+  document.getElementById('ps-workers').textContent = list.length + '명';
+  document.getElementById('ps-total-hours').textContent = list.reduce((s,p)=>s+(+p.total_hours||0),0).toFixed(1)+'h';
+  document.getElementById('ps-gross').textContent = fmtW(list.reduce((s,p)=>s+(+p.gross_pay||0),0));
+  document.getElementById('ps-net').textContent = fmtW(list.reduce((s,p)=>s+(+p.net_pay||0),0));
   tb.innerHTML = list.map(p => `
     <tr>
       <td>${p.worker_name||'-'}</td>
@@ -1296,6 +1324,34 @@ async function loadPayroll() {
       <td>${p.status==='pending'?`<button class="btn btn-primary btn-sm" data-action="pay-done" data-id="${p.id}">지급완료</button>`:''}</td>
     </tr>`).join('');
 }
+
+document.getElementById('payroll-refresh-btn').addEventListener('click', loadPayroll);
+
+// 전체 인력 일괄 급여 계산
+document.getElementById('payroll-calc-all-btn').addEventListener('click', async function() {
+  const month = document.getElementById('payroll-month').value || currentPayrollMonth();
+  const [y, m] = month.split('-');
+  const from = `${y}-${m}-01`;
+  const lastDay = new Date(+y, +m, 0).getDate();
+  const to   = `${y}-${m}-${String(lastDay).padStart(2,'0')}`;
+  if (!confirm(`${month} 전체 인력 급여를 일괄 계산합니까?\n(이미 계산된 항목은 덮어씁니다)`)) return;
+  this.disabled = true; this.textContent = '계산 중...';
+  const ws = await apiFetch('/api/workers').catch(()=>[]);
+  const active = Array.isArray(ws) ? ws.filter(w => w.status === 'active') : [];
+  let done = 0;
+  for (const w of active) {
+    const calc = await apiFetch('/api/payroll/calc', {
+      method:'POST', body: JSON.stringify({worker_id: w.id, from, to})
+    }).catch(()=>null);
+    if (calc && calc.gross_pay > 0) {
+      await apiFetch('/api/payroll', {method:'POST', body: JSON.stringify(calc)}).catch(()=>null);
+      done++;
+    }
+  }
+  this.disabled = false; this.textContent = '💰 전체 일괄 계산';
+  loadPayroll();
+  alert(`${done}명 급여 계산 완료`);
+});
 
 document.getElementById('payroll-table').addEventListener('click', async function(e) {
   const btn = e.target.closest('[data-action="pay-done"]');

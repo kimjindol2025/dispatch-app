@@ -1,7 +1,11 @@
 ;; app/api-payroll.fl — 급여 API
 
 (defn handle-payroll-list [$req]
-  (server-json (payroll-list $DB)))
+  (let [[$from (get (get $req "query") "from")]
+        [$to   (get (get $req "query") "to")]]
+    (if (and $from $to)
+      (server-json (payroll-list-by-period $DB $from $to))
+      (server-json (payroll-list $DB)))))
 
 (defn handle-payroll-calc [$req]
   (let [[$body (get $req "body")]

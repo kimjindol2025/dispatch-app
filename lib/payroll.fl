@@ -38,6 +38,13 @@
      FROM payroll p JOIN workers w ON p.worker_id=w.id
      ORDER BY p.created_at DESC LIMIT 100" []))
 
+(defn payroll-list-by-period [$db $from $to]
+  (db-query $db
+    "SELECT p.*, w.name as worker_name
+     FROM payroll p JOIN workers w ON p.worker_id=w.id
+     WHERE p.period_start >= ? AND p.period_end <= ?
+     ORDER BY w.name" [$from $to]))
+
 (defn payroll-mark-paid [$db $id]
   (db-exec $db
     "UPDATE payroll SET status='paid', paid_at=datetime('now','localtime') WHERE id=?"
