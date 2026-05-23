@@ -690,6 +690,26 @@ tr:hover td{background:#21262d}
   </div>
 </div>
 
+<!-- 모달: 배정 복사 (G) -->
+<div class="modal-overlay" id="modal-copy-dispatch">
+  <div class="modal">
+    <h3>📋 배정 복사</h3>
+    <div class="msg err" id="copy-dispatch-err"></div>
+    <input type="hidden" id="copy-dispatch-id">
+    <div class="field">
+      <label>복사 대상 날짜 *</label>
+      <input type="date" id="copy-dispatch-date" required>
+    </div>
+    <div style="font-size:13px;color:#888;margin:8px 0">
+      선택한 날짜에 같은 인력, 거래처, 시간, 금액으로 배정이 생성됩니다.
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="copy-dispatch-cancel">취소</button>
+      <button class="btn btn-primary" id="copy-dispatch-save">복사</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-sm-assign">
   <div class="modal">
     <h3>거래처 연결</h3>
@@ -1368,7 +1388,8 @@ async function loadDispatch() {
     });
     const rowHTML = d => {
       let actionBtns = '';
-      actionBtns = `<button class="btn btn-ghost btn-sm" data-action="edit-dispatch" data-id="${d.id}" title="수정">📝</button>`;
+      actionBtns = `<button class="btn btn-ghost btn-sm" data-action="edit-dispatch" data-id="${d.id}" title="수정">📝</button>
+                    <button class="btn btn-ghost btn-sm" data-action="copy-dispatch" data-id="${d.id}" title="복사">📋</button>`;
       if (d.status === 'pending') {
         actionBtns += `<button class="btn btn-ghost btn-sm" data-action="confirm-dispatch" data-id="${d.id}" title="확정">✅</button>
                        <button class="btn btn-ghost btn-sm" data-action="noshow-dispatch" data-id="${d.id}" title="미출근">❌</button>`;
@@ -1496,6 +1517,51 @@ document.getElementById('edit-dispatch-save').addEventListener('click', async fu
   }
 });
 
+document.getElementById('copy-dispatch-cancel').addEventListener('click', function() {
+  closeModal('modal-copy-dispatch');
+});
+
+document.getElementById('copy-dispatch-save').addEventListener('click', async function() {
+  const srcId = document.getElementById('copy-dispatch-id').value;
+  const newDate = document.getElementById('copy-dispatch-date').value;
+  const errEl = document.getElementById('copy-dispatch-err');
+  errEl.style.display = 'none';
+
+  if (!newDate) {
+    errEl.textContent = '날짜를 선택하세요';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  // 원본 배정 데이터 찾기
+  const srcDispatch = (history || []).find(d => d.id == srcId);
+  if (!srcDispatch) {
+    errEl.textContent = '원본 배정을 찾을 수 없습니다';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  // 새 배정 생성 (같은 내용, 다른 날짜)
+  const data = {
+    worker_id: srcDispatch.worker_id,
+    client_id: srcDispatch.client_id,
+    dispatch_date: newDate,
+    start_time: srcDispatch.start_time || '',
+    hours: srcDispatch.hours || 8,
+    amount: srcDispatch.amount || 0,
+    memo: (srcDispatch.memo || '') + ' [복사됨]'
+  };
+
+  const r = await apiFetch('/api/dispatches', {method: 'POST', body: JSON.stringify(data)});
+  if (r.ok) {
+    closeModal('modal-copy-dispatch');
+    loadDispatch();
+  } else {
+    errEl.textContent = r.error || '복사 실패';
+    errEl.style.display = 'block';
+  }
+});
+
 document.getElementById('dispatch-history-table').addEventListener('click', async function(e) {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
@@ -1534,6 +1600,18 @@ document.getElementById('dispatch-history-table').addEventListener('click', asyn
     document.getElementById('edit-dispatch-err').style.display = 'none';
 
     openModal('modal-edit-dispatch');
+  }
+  else if (action === 'copy-dispatch') {
+    // 현재 배정 데이터 찾기
+    const dispatch = (history || []).find(d => d.id == id);
+    if (!dispatch) return;
+
+    // 모달 초기화
+    document.getElementById('copy-dispatch-id').value = id;
+    document.getElementById('copy-dispatch-date').value = today();
+    document.getElementById('copy-dispatch-err').style.display = 'none';
+
+    openModal('modal-copy-dispatch');
   }
   else if (action === 'confirm-dispatch') {
     const r = await apiFetch('/api/dispatches/' + id + '/status', {
