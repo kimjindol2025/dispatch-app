@@ -71,6 +71,24 @@
       {:total_dispatches 0 :attended 0 :total_workers 0
        :total_hours 0 :overtime_hours 0 :total_amount 0})))
 
+;; 월별 청구 배정 상세 (배정-출퇴근-청구 연계)
+(defn client-portal-billing-detail [$db $client-id $month]
+  (let [[$from (str $month "-01")]
+        [$to (str $month "-31")]]
+    (db-query $db
+      "SELECT d.id as dispatch_id, d.dispatch_date, d.start_time, d.hours as planned_hours,
+              d.amount as dispatch_amount, d.status,
+              w.id as worker_id, w.name as worker_name, w.phone as worker_phone,
+              a.check_in, a.check_out, a.actual_hours, a.overtime_hours
+       FROM dispatches d
+       JOIN workers w ON d.worker_id=w.id
+       LEFT JOIN attendance a ON a.dispatch_id=d.id AND a.work_date=d.dispatch_date
+       WHERE d.client_id=?
+         AND d.dispatch_date >= ? AND d.dispatch_date <= ?
+         AND d.status != 'cancelled'
+       ORDER BY d.dispatch_date DESC, d.start_time, w.name"
+      [$client-id $from $to])))
+
 ;; 현재 배정된 인력 목록 (활성 계약 기반)
 (defn client-portal-workers [$db $client-id]
   (db-query $db

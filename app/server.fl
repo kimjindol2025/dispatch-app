@@ -160,6 +160,7 @@
 (server-get  "/api/client-portal/dispatches"  "handle-client-portal-dispatches")
 (server-get  "/api/client-portal/attendance"  "handle-client-portal-attendance")
 (server-get  "/api/client-portal/billing"     "handle-client-portal-billing")
+(server-get  "/api/client-portal/billing-detail" "handle-client-portal-billing-detail")
 (server-get  "/api/client-portal/stats"       "handle-client-portal-stats")
 (server-get  "/api/client-portal/workers"     "handle-client-portal-workers")
 (server-post "/api/admin/client-portal/link"  "handle-client-portal-link")
