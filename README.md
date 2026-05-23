@@ -1,24 +1,45 @@
-# 📋 파견업 관리 시스템
+# 📋 파견업 관리 시스템 (4포탈 완성)
 
 FreeLang v11 풀스택으로 구현한 파견업 인력 관리 시스템.  
-인력 등록 → 거래처 관리 → 출퇴근 기록 → 급여 계산까지 한 화면에서 처리합니다.
+본사 관리자, 구직자, 현장 소장, 고객사 4가지 포탈로 구성.  
+인력 등록 → 거래처 관리 → 배정 → 출퇴근 기록 → 청구 관리까지 한 시스템에서 처리합니다.
 
 ---
 
-## 🚀 실행
+## 🚀 실행 & 로그인
+
+### PM2로 실행 (자동 4포탈 시작)
 
 ```bash
-# PM2로 실행 (포트 40105)
-pm2 start /home/kimjin/freelang-v11/bootstrap.js \
-  --name dispatch-app \
-  --cwd /path/to/dispatch-app \
-  -- run app/server.fl
-
-# 직접 실행
-node /home/kimjin/freelang-v11/bootstrap.js run app/server.fl
+pm2 list | grep dispatch
 ```
 
-브라우저: `http://localhost:40105`
+**4개 포탈 포트**:
+- **40105** — 본사 관리 (dispatch-app)
+- **40106** — 구직자 포탈 (dispatch-worker-app)
+- **40107** — 현장 소장 포탈 (dispatch-site-app)
+- **40108** — 고객사 포탈 (dispatch-client-app)
+
+### 테스트 계정
+
+| 역할 | 포탈 | 이메일 | 암호 |
+|------|------|--------|------|
+| 구직자 | 40106 | worker@test.com | 1234 |
+| 소장 | 40107 | manager@test.com | 1234 |
+| 고객사 | 40108 | client@test.com | 1234 |
+| 관리자 | 40105 | admin@test.com | 1234 |
+
+> 💡 **인증 서버**: dclub-auth (포트 30100)  
+> 테스트 계정은 로컬 환경 기준입니다. 실제 배포 시 별도 인증 설정 필요.
+
+### 브라우저 접속
+
+```
+http://localhost:40105  → 본사 대시보드
+http://localhost:40106  → 구직자 포탈 (배정 조회 + 출퇴근)
+http://localhost:40107  → 소장 포탈 (배정 관리 + 실시간 알림)
+http://localhost:40108  → 고객사 포탈 (청구서 조회 + 인력 현황)
+```
 
 ---
 
