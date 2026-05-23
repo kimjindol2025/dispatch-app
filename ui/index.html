@@ -86,6 +86,33 @@ tr:hover td{background:#21262d}
 .dispatch-form{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:1.25rem}
 .dispatch-history{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:1.25rem;margin-top:0.75rem}
 
+/* 달력 뷰 */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem}
+.cal-nav{display:flex;align-items:center;gap:0.75rem}
+.cal-month-label{font-size:1rem;font-weight:700;color:#e6edf3;min-width:100px;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:#21262d;border-radius:8px;overflow:hidden;border:1px solid #21262d}
+.cal-dow{background:#161b22;text-align:center;padding:0.4rem;font-size:0.7rem;color:#8b949e;font-weight:600}
+.cal-dow.sun{color:#f85149}.cal-dow.sat{color:#58a6ff}
+.cal-cell{background:#0d1117;min-height:76px;padding:0.35rem;position:relative;cursor:pointer;transition:background .12s}
+.cal-cell:hover{background:#161b22}
+.cal-cell.today{background:#1c2433}
+.cal-cell.other-month{opacity:.35}
+.cal-day{font-size:0.72rem;color:#8b949e;margin-bottom:0.25rem}
+.cal-cell.today .cal-day{color:#58a6ff;font-weight:700}
+.cal-cell.sun .cal-day{color:#f85149}
+.cal-cell.sat .cal-day{color:#58a6ff}
+.cal-chip{font-size:0.65rem;border-radius:3px;padding:1px 4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-chip.pending{background:#1c2433;color:#8b949e}
+.cal-chip.confirmed{background:#1a2a1a;color:#3fb950}
+.cal-chip.completed{background:#1f1a2e;color:#a78bfa}
+.cal-chip.no_show{background:#2d1b1b;color:#f85149}
+.cal-chip.cancelled{background:#1a1a1a;color:#484f58}
+.cal-chip.total{background:#21262d;color:#e6edf3;font-weight:600}
+.cal-detail{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:1rem;margin-top:0.75rem;display:none}
+.view-toggle{display:flex;gap:0.25rem;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:2px}
+.view-toggle button{padding:0.25rem 0.65rem;border-radius:4px;font-size:0.75rem;border:none;cursor:pointer;background:transparent;color:#8b949e;transition:all .15s}
+.view-toggle button.active{background:#1c2433;color:#58a6ff}
+
 /* 현장 소장 탭 */
 .sm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-top:0.75rem}
 .sm-card{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:1rem}
@@ -200,14 +227,48 @@ tr:hover td{background:#21262d}
 
 <!-- 배정 -->
 <div id="page-dispatch" class="page">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem">
     <div style="display:flex;align-items:center;gap:0.5rem">
+      <div class="view-toggle">
+        <button id="view-list-btn" class="active">📋 일별</button>
+        <button id="view-cal-btn">📅 달력</button>
+      </div>
       <input type="date" id="dispatch-date" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.35rem 0.6rem;font-size:0.82rem">
       <button class="btn btn-ghost btn-sm" id="dispatch-refresh-btn">새로고침</button>
       <button class="btn btn-primary btn-sm" id="bulk-dispatch-btn">📅 반복 배정</button>
     </div>
     <div id="dispatch-stats-bar" style="display:flex;gap:1rem;font-size:0.78rem;color:#8b949e"></div>
   </div>
+
+  <!-- 달력 뷰 -->
+  <div id="dispatch-cal-view" style="display:none">
+    <div class="cal-header">
+      <div class="cal-nav">
+        <button class="btn btn-ghost btn-sm" id="cal-prev">◀</button>
+        <span class="cal-month-label" id="cal-month-label"></span>
+        <button class="btn btn-ghost btn-sm" id="cal-next">▶</button>
+      </div>
+      <div style="display:flex;gap:0.5rem;font-size:0.72rem;color:#8b949e;align-items:center">
+        <span style="display:inline-block;width:10px;height:10px;background:#1c2433;border-radius:2px"></span>대기
+        <span style="display:inline-block;width:10px;height:10px;background:#1a2a1a;border-radius:2px"></span>확정
+        <span style="display:inline-block;width:10px;height:10px;background:#1f1a2e;border-radius:2px"></span>완료
+        <span style="display:inline-block;width:10px;height:10px;background:#2d1b1b;border-radius:2px"></span>미출근
+      </div>
+    </div>
+    <div class="cal-grid" id="cal-grid">
+      <div class="cal-dow sun">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div>
+      <div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div>
+      <div class="cal-dow sat">토</div>
+    </div>
+    <div class="cal-detail" id="cal-detail">
+      <div class="card-title" id="cal-detail-title"></div>
+      <table><thead><tr><th>인력</th><th>거래처</th><th>시작</th><th>시간</th><th>금액</th><th>상태</th></tr></thead>
+      <tbody id="cal-detail-table"></tbody></table>
+    </div>
+  </div>
+
+  <!-- 일별 뷰 (기존) -->
+  <div id="dispatch-list-view">
   <div class="dispatch-grid">
     <div class="panel">
       <div class="panel-title">👷 가용 인력 <span id="avail-count" style="color:#3fb950"></span></div>
@@ -241,7 +302,8 @@ tr:hover td{background:#21262d}
     <table><thead><tr><th>인력</th><th>거래처</th><th>시간</th><th>금액</th><th>메모</th><th>상태</th><th></th></tr></thead>
     <tbody id="dispatch-history-table"></tbody>
   </table></div>
-</div>
+  </div><!-- /dispatch-list-view -->
+</div><!-- /page-dispatch -->
 
 <!-- 계약 -->
 <div id="page-assignments" class="page">
@@ -274,6 +336,7 @@ tr:hover td{background:#21262d}
     <input type="month" id="payroll-month" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.35rem 0.6rem;font-size:0.82rem">
     <button class="btn btn-ghost btn-sm" id="payroll-refresh-btn">조회</button>
     <button class="btn btn-primary btn-sm" id="payroll-calc-all-btn">💰 전체 일괄 계산</button>
+    <button class="btn btn-ghost btn-sm" id="payroll-csv-btn">⬇ CSV</button>
     <button class="btn btn-primary btn-sm" id="payroll-calc-btn" style="margin-left:auto">+ 개별 계산</button>
   </div>
   <div class="stat-grid" id="payroll-summary-row" style="margin-bottom:1rem">
@@ -340,6 +403,7 @@ tr:hover td{background:#21262d}
       <input type="month" id="billing-month" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:0.35rem 0.6rem;font-size:0.82rem">
       <button class="btn btn-ghost btn-sm" id="billing-refresh-btn">조회</button>
       <button class="btn btn-primary btn-sm" id="billing-calc-all-btn">일괄 청구계산</button>
+      <button class="btn btn-ghost btn-sm" id="billing-csv-btn">⬇ CSV</button>
     </div>
   </div>
   <div class="stat-grid" id="billing-summary-row" style="margin-bottom:1rem">
@@ -593,6 +657,179 @@ function authH() {
 }
 
 let _dashTimer = null;
+// ── CSV 내보내기 ─────────────────────────────────────
+function downloadCSV(filename, headers, rows) {
+  const BOM = '﻿'; // 한글 깨짐 방지
+  const lines = [headers.join(','), ...rows.map(r =>
+    r.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')
+  )];
+  const blob = new Blob([BOM + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+document.getElementById('payroll-csv-btn').addEventListener('click', async () => {
+  const month = document.getElementById('payroll-month').value || currentPayrollMonth();
+  const [y,m] = month.split('-');
+  const from = `${y}-${m}-01`;
+  const lastDay = new Date(+y,+m,0).getDate();
+  const to = `${y}-${m}-${String(lastDay).padStart(2,'0')}`;
+  const list = await apiFetch(`/api/payroll?from=${from}&to=${to}`).catch(()=>[]);
+  if (!Array.isArray(list)||!list.length) { alert('데이터 없음'); return; }
+  downloadCSV(`급여_${month}.csv`,
+    ['이름','기간시작','기간종료','근무시간','지급액','공제','실지급','상태'],
+    list.map(p=>[p.worker_name,p.period_start,p.period_end,
+      (+p.total_hours||0).toFixed(1),p.gross_pay,p.deduction,p.net_pay,
+      p.status==='paid'?'지급완료':'미지급'])
+  );
+});
+
+document.getElementById('billing-csv-btn').addEventListener('click', async () => {
+  const month = document.getElementById('billing-month').value;
+  const list = await apiFetch('/api/billing?month=' + (month||'')).catch(()=>[]);
+  const rows = Array.isArray(list) ? list : [];
+  if (!rows.length) { alert('데이터 없음'); return; }
+  const statusMap = {draft:'초안',issued:'발행됨',paid:'수납완료'};
+  downloadCSV(`청구_${month||'전체'}.csv`,
+    ['거래처','청구월','배정건수','근무시간','공급가','부가세','청구액','상태','발행일','수납일'],
+    rows.map(b=>[b.client_name||'',b.billing_month,b.total_dispatches,
+      (+b.total_hours||0).toFixed(1),b.subtotal,b.tax_amount,b.total_amount,
+      statusMap[b.status]||b.status,b.issued_at||'',b.paid_at||''])
+  );
+});
+
+// ── 배정 달력 뷰 ─────────────────────────────────────
+let calYear  = new Date().getFullYear();
+let calMonth = new Date().getMonth(); // 0-indexed
+let calData  = {}; // {YYYY-MM-DD: [{...dispatch}]}
+
+function calKey(y,m,d) {
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+async function loadCalendar() {
+  const from = calKey(calYear, calMonth, 1);
+  const lastDay = new Date(calYear, calMonth+1, 0).getDate();
+  const to = calKey(calYear, calMonth, lastDay);
+  document.getElementById('cal-month-label').textContent =
+    `${calYear}년 ${calMonth+1}월`;
+
+  const list = await apiFetch(`/api/dispatches/range?from=${from}&to=${to}`).catch(()=>[]);
+  calData = {};
+  (Array.isArray(list)?list:[]).forEach(d => {
+    const k = d.dispatch_date;
+    if (!calData[k]) calData[k] = [];
+    calData[k].push(d);
+  });
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('cal-grid');
+  // 요일 헤더는 유지, 셀만 교체
+  const headers = Array.from(grid.querySelectorAll('.cal-dow'));
+  grid.innerHTML = '';
+  headers.forEach(h => grid.appendChild(h));
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const firstDow = new Date(calYear, calMonth, 1).getDay(); // 0=Sun
+  const lastDay  = new Date(calYear, calMonth+1, 0).getDate();
+  // 이전 달 채우기
+  for (let i = 0; i < firstDow; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell other-month';
+    grid.appendChild(cell);
+  }
+  // 이번 달
+  for (let d = 1; d <= lastDay; d++) {
+    const dateStr = calKey(calYear, calMonth, d);
+    const dow = new Date(calYear, calMonth, d).getDay();
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' +
+      (dateStr === todayStr ? ' today' : '') +
+      (dow===0?' sun':dow===6?' sat':'');
+    cell.dataset.date = dateStr;
+
+    const dayEl = document.createElement('div');
+    dayEl.className = 'cal-day'; dayEl.textContent = d;
+    cell.appendChild(dayEl);
+
+    const items = calData[dateStr] || [];
+    if (items.length) {
+      // 상태별 카운트
+      const counts = {};
+      items.forEach(it => { counts[it.status] = (counts[it.status]||0)+1; });
+      const total = document.createElement('div');
+      total.className = 'cal-chip total';
+      total.textContent = `총 ${items.length}건`;
+      cell.appendChild(total);
+      Object.entries(counts).forEach(([st,cnt]) => {
+        const chip = document.createElement('div');
+        chip.className = `cal-chip ${st}`;
+        const lbl = {pending:'대기',confirmed:'확정',completed:'완료',no_show:'미출근',cancelled:'취소'};
+        chip.textContent = `${lbl[st]||st} ${cnt}`;
+        cell.appendChild(chip);
+      });
+    }
+
+    cell.addEventListener('click', () => showCalDetail(dateStr, items));
+    grid.appendChild(cell);
+  }
+  // 나머지 빈 칸
+  const total = firstDow + lastDay;
+  const remain = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let i = 0; i < remain; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell other-month';
+    grid.appendChild(cell);
+  }
+}
+
+function showCalDetail(dateStr, items) {
+  const detail = document.getElementById('cal-detail');
+  document.getElementById('cal-detail-title').textContent = `📅 ${dateStr} 배정 현황 (${items.length}건)`;
+  const statusMap = {pending:'대기',confirmed:'확정',completed:'완료',no_show:'미출근',cancelled:'취소'};
+  const badgeCls  = {pending:'badge-gray',confirmed:'badge-green',completed:'badge-purple',no_show:'badge-red',cancelled:'badge-gray'};
+  document.getElementById('cal-detail-table').innerHTML = items.length
+    ? items.map(it => `<tr>
+        <td>${it.worker_name||'-'}</td>
+        <td>${it.client_name||'-'}</td>
+        <td>${it.start_time||'-'}</td>
+        <td>${it.hours||8}h</td>
+        <td>${fmtW(it.amount)}</td>
+        <td><span class="badge ${badgeCls[it.status]||'badge-gray'}">${statusMap[it.status]||it.status}</span></td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" class="empty-state">배정 없음</td></tr>';
+  detail.style.display = 'block';
+}
+
+document.getElementById('cal-prev').addEventListener('click', () => {
+  calMonth--; if (calMonth<0){calMonth=11;calYear--;} loadCalendar();
+});
+document.getElementById('cal-next').addEventListener('click', () => {
+  calMonth++; if (calMonth>11){calMonth=0;calYear++;} loadCalendar();
+});
+
+// 뷰 전환
+document.getElementById('view-list-btn').addEventListener('click', () => {
+  document.getElementById('dispatch-list-view').style.display='block';
+  document.getElementById('dispatch-cal-view').style.display='none';
+  document.getElementById('view-list-btn').classList.add('active');
+  document.getElementById('view-cal-btn').classList.remove('active');
+});
+document.getElementById('view-cal-btn').addEventListener('click', () => {
+  document.getElementById('dispatch-list-view').style.display='none';
+  document.getElementById('dispatch-cal-view').style.display='block';
+  document.getElementById('view-list-btn').classList.remove('active');
+  document.getElementById('view-cal-btn').classList.add('active');
+  calYear  = new Date().getFullYear();
+  calMonth = new Date().getMonth();
+  loadCalendar();
+});
+
 function startDashRefresh() {
   if (_dashTimer) clearInterval(_dashTimer);
   _dashTimer = setInterval(() => {
