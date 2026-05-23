@@ -660,6 +660,36 @@ tr:hover td{background:#21262d}
   </div>
 </div>
 
+<!-- 모달: 배정 수정 (E) -->
+<div class="modal-overlay" id="modal-edit-dispatch">
+  <div class="modal">
+    <h3>📝 배정 수정</h3>
+    <div class="msg err" id="edit-dispatch-err"></div>
+    <input type="hidden" id="edit-dispatch-id">
+    <div class="field-row">
+      <div class="field"><label>인력 *</label>
+        <select id="edit-dispatch-worker"><option value="">선택</option></select>
+      </div>
+      <div class="field"><label>거래처 *</label>
+        <select id="edit-dispatch-client"><option value="">선택</option></select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>날짜 *</label><input type="date" id="edit-dispatch-date"></div>
+      <div class="field"><label>시작시간</label><input type="time" id="edit-dispatch-start-time"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>근무시간 (h)</label><input type="number" id="edit-dispatch-hours" value="8" min="1" max="24" step="0.5"></div>
+      <div class="field"><label>금액 (원)</label><input type="number" id="edit-dispatch-amount" placeholder="80000"></div>
+    </div>
+    <div class="field"><label>메모</label><textarea id="edit-dispatch-memo" style="height:60px;resize:none"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="edit-dispatch-cancel">취소</button>
+      <button class="btn btn-primary" id="edit-dispatch-save">저장</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-sm-assign">
   <div class="modal">
     <h3>거래처 연결</h3>
@@ -1338,12 +1368,13 @@ async function loadDispatch() {
     });
     const rowHTML = d => {
       let actionBtns = '';
+      actionBtns = `<button class="btn btn-ghost btn-sm" data-action="edit-dispatch" data-id="${d.id}" title="수정">📝</button>`;
       if (d.status === 'pending') {
-        actionBtns = `<button class="btn btn-ghost btn-sm" data-action="confirm-dispatch" data-id="${d.id}" title="확정">✅</button>
-                      <button class="btn btn-ghost btn-sm" data-action="noshow-dispatch" data-id="${d.id}" title="미출근">❌</button>`;
+        actionBtns += `<button class="btn btn-ghost btn-sm" data-action="confirm-dispatch" data-id="${d.id}" title="확정">✅</button>
+                       <button class="btn btn-ghost btn-sm" data-action="noshow-dispatch" data-id="${d.id}" title="미출근">❌</button>`;
       } else if (d.status === 'confirmed') {
-        actionBtns = `<button class="btn btn-ghost btn-sm" data-action="complete-dispatch" data-id="${d.id}" title="완료처리">🏁</button>
-                      <button class="btn btn-ghost btn-sm" data-action="noshow-dispatch" data-id="${d.id}" title="미출근">❌</button>`;
+        actionBtns += `<button class="btn btn-ghost btn-sm" data-action="complete-dispatch" data-id="${d.id}" title="완료처리">🏁</button>
+                       <button class="btn btn-ghost btn-sm" data-action="noshow-dispatch" data-id="${d.id}" title="미출근">❌</button>`;
       }
       return `<tr>
         <td>${d.worker_name||'-'}</td><td>${d.client_name||'-'}</td>
@@ -1428,6 +1459,43 @@ document.getElementById('dispatch-submit-btn').addEventListener('click', async f
   }
 });
 
+document.getElementById('edit-dispatch-cancel').addEventListener('click', function() {
+  closeModal('modal-edit-dispatch');
+});
+
+document.getElementById('edit-dispatch-save').addEventListener('click', async function() {
+  const id = document.getElementById('edit-dispatch-id').value;
+  const worker_id = parseInt(document.getElementById('edit-dispatch-worker').value);
+  const client_id = parseInt(document.getElementById('edit-dispatch-client').value);
+  const dispatch_date = document.getElementById('edit-dispatch-date').value;
+
+  const errEl = document.getElementById('edit-dispatch-err');
+  errEl.style.display = 'none';
+
+  if (!worker_id || !client_id || !dispatch_date) {
+    errEl.textContent = '필수 항목을 입력하세요';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const data = {
+    worker_id, client_id, dispatch_date,
+    start_time: document.getElementById('edit-dispatch-start-time').value,
+    hours: parseFloat(document.getElementById('edit-dispatch-hours').value) || 8,
+    amount: parseInt(document.getElementById('edit-dispatch-amount').value) || 0,
+    memo: document.getElementById('edit-dispatch-memo').value
+  };
+
+  const r = await apiFetch('/api/dispatches/' + id, {method: 'PUT', body: JSON.stringify(data)});
+  if (r.ok) {
+    closeModal('modal-edit-dispatch');
+    loadDispatch();
+  } else {
+    errEl.textContent = r.error || '수정 실패';
+    errEl.style.display = 'block';
+  }
+});
+
 document.getElementById('dispatch-history-table').addEventListener('click', async function(e) {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
@@ -1438,6 +1506,34 @@ document.getElementById('dispatch-history-table').addEventListener('click', asyn
     if (!confirm('배정을 삭제하시겠습니까?')) return;
     const r = await apiFetch('/api/dispatches/' + id, {method: 'DELETE'});
     if (r.ok) loadDispatch();
+  }
+  else if (action === 'edit-dispatch') {
+    // 현재 배정 데이터 찾기
+    const dispatch = (history || []).find(d => d.id == id);
+    if (!dispatch) return;
+
+    // 인력/거래처 목록 로드
+    const workers = await apiFetch('/api/workers').catch(()=>[]);
+    const clients = await apiFetch('/api/clients').catch(()=>[]);
+
+    // 모달 필드 채우기
+    document.getElementById('edit-dispatch-id').value = id;
+    const wSel = document.getElementById('edit-dispatch-worker');
+    const cSel = document.getElementById('edit-dispatch-client');
+
+    wSel.innerHTML = (Array.isArray(workers)?workers:[]).map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
+    cSel.innerHTML = (Array.isArray(clients)?clients:[]).map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+
+    wSel.value = dispatch.worker_id || '';
+    cSel.value = dispatch.client_id || '';
+    document.getElementById('edit-dispatch-date').value = dispatch.dispatch_date || today();
+    document.getElementById('edit-dispatch-start-time').value = dispatch.start_time || '';
+    document.getElementById('edit-dispatch-hours').value = dispatch.hours || 8;
+    document.getElementById('edit-dispatch-amount').value = dispatch.amount || '';
+    document.getElementById('edit-dispatch-memo').value = dispatch.memo || '';
+    document.getElementById('edit-dispatch-err').style.display = 'none';
+
+    openModal('modal-edit-dispatch');
   }
   else if (action === 'confirm-dispatch') {
     const r = await apiFetch('/api/dispatches/' + id + '/status', {

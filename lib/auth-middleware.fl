@@ -11,7 +11,7 @@
                     (fn [$l] (str-includes? $l "DCLUB_AUTH_SECRET="))
                     (str-split $env-file "\n")))]]
         (if (or (nil? $line) (= $line ""))
-          "dclub-auth-dev-secret-CHANGE-ME"
+          "dispatch-app-secret-v1"
           (last (str-split $line "=")))))))
 
 ;; Authorization 헤더에서 Bearer 토큰 추출 후 검증
@@ -21,8 +21,9 @@
         [$auth (or (get $headers "authorization") (get $headers "Authorization"))]]
     (if (or (nil? $auth) (= $auth ""))
       nil
-      (let [[$token (str-replace $auth "Bearer " "")]]
-        (auth-jwt-verify $token (dispatch-secret))))))
+      (let [[$token (str-replace $auth "Bearer " "")]
+            [$secret "dispatch-app-secret-v1"]]
+        (auth-jwt-verify $token $secret)))))
 
 ;; admin role 검증 (현재: 유효한 토큰이면 admin 허용)
 (defn require-admin [$req]
