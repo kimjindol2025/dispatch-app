@@ -32,8 +32,7 @@
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
           (server-status 404 {:error "profile not found"})
-          (let [[$q (get $req "query")]
-                [$date (or (get $q "date") "")]
+          (let [                [$date (or (req-query $req "date") "")]
                 [$wid (get $profile "id")]]
             (server-json (worker-dispatches-today $DB $wid $date))))))))
 
@@ -55,7 +54,7 @@
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
           (server-status 404 {:error "profile not found"})
-          (let [[$id (get (get $req "params") "id")]
+          (let [[$id (req-param $req "id")]
                 [$result (worker-dispatch-accept $DB $id (get $profile "id"))]]
             (if (get $result "ok")
               (server-json {:ok true})
@@ -101,8 +100,7 @@
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
           (server-status 404 {:error "profile not found"})
-          (let [[$q (get $req "query")]
-                [$date (or (get $q "date") "")]]
+          (let [                [$date (or (req-query $req "date") "")]]
             (let [[$pay (worker-payroll-today $DB (get $profile "id") $date)]]
               (server-json (if (nil? $pay) {:work_date "" :check_in nil :check_out nil :actual_hours 0} $pay)))))))))
 
@@ -114,8 +112,7 @@
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
           (server-status 404 {:error "profile not found"})
-          (let [[$q (get $req "query")]
-                [$month (or (get $q "month") "")]]
+          (let [                [$month (or (req-query $req "month") "")]]
             (server-json (worker-payroll-monthly $DB (get $profile "id") $month))))))))
 
 ;; 월별 급여 일별 상세
@@ -126,6 +123,5 @@
       (let [[$profile (worker-profile-by-sub $DB (get $u "sub"))]]
         (if (nil? $profile)
           (server-status 404 {:error "profile not found"})
-          (let [[$q (get $req "query")]
-                [$month (or (get $q "month") "")]]
+          (let [                [$month (or (req-query $req "month") "")]]
             (server-json (worker-payroll-detail $DB (get $profile "id") $month))))))))

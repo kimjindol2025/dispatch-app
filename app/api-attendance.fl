@@ -1,11 +1,11 @@
 ;; app/api-attendance.fl — 출퇴근 API
 
 (defn handle-attendance-by-worker [$req]
-  (let [[$id (get (get $req "params") "id")]]
+  (let [[$id (req-param $req "id")]]
     (server-json (attendance-list-by-worker $DB $id))))
 
 (defn handle-attendance-by-date [$req]
-  (let [[$date (get (get $req "params") "date")]]
+  (let [[$date (req-param $req "date")]]
     (server-json (attendance-list-by-date $DB $date))))
 
 (defn handle-attendance-create [$req]
@@ -19,16 +19,15 @@
         (server-json {:ok true})))))
 
 (defn handle-attendance-update [$req]
-  (let [[$id (get (get $req "params") "id")]
+  (let [[$id (req-param $req "id")]
         [$body (get $req "body")]]
     (attendance-update $DB $id $body)
     (server-json {:ok true})))
 
 (defn handle-attendance-sum [$req]
-  (let [[$params (get $req "query")]
-        [$worker-id (get $params "worker_id")]
-        [$from (get $params "from")]
-        [$to (get $params "to")]]
+  (let [        [$worker-id (req-query $req "worker_id")]
+        [$from (req-query $req "from")]
+        [$to (req-query $req "to")]]
     (if (or (nil? $worker-id) (nil? $from) (nil? $to))
       (server-status 400 {:error "worker_id, from, to required"})
       (server-json (attendance-sum $DB $worker-id $from $to)))))

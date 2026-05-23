@@ -5,26 +5,26 @@
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$month (or (get (get $req "query") "month") "")]]
+      (let [[$month (or (req-query $req "month") "")]]
         (server-json (analytics-monthly-kpi $DB $month))))))
 
 (defn handle-analytics-clients [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$month (or (get (get $req "query") "month") "")]]
+      (let [[$month (or (req-query $req "month") "")]]
         (server-json (analytics-client-ranking $DB $month))))))
 
 (defn handle-analytics-workers [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$month (or (get (get $req "query") "month") "")]]
+      (let [[$month (or (req-query $req "month") "")]]
         (server-json (analytics-worker-ranking $DB $month))))))
 
 (defn handle-analytics-trend [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$month (or (get (get $req "query") "month") "")]]
+      (let [[$month (or (req-query $req "month") "")]]
         (server-json (analytics-daily-trend $DB $month))))))

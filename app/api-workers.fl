@@ -4,7 +4,7 @@
   (server-json (workers-list $DB)))
 
 (defn handle-workers-get [$req]
-  (let [[$id (get (get $req "params") "id")]
+  (let [[$id (req-param $req "id")]
         [$w (workers-get $DB $id)]]
     (if (nil? $w)
       (server-status 404 {:error "not_found"})
@@ -20,12 +20,12 @@
         (server-json {:ok true})))))
 
 (defn handle-workers-update [$req]
-  (let [[$id (get (get $req "params") "id")]
+  (let [[$id (req-param $req "id")]
         [$body (get $req "body")]]
     (workers-update $DB $id $body)
     (server-json {:ok true})))
 
 (defn handle-workers-delete [$req]
-  (let [[$id (get (get $req "params") "id")]]
+  (let [[$id (req-param $req "id")]]
     (workers-delete $DB $id)
     (server-json {:ok true})))

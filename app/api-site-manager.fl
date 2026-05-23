@@ -37,7 +37,7 @@
       (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
         (if (nil? $mgr)
           (server-status 404 {:error "profile not found"})
-          (let [[$date (or (get (get $req "query") "date") "")]]
+          (let [[$date (or (req-query $req "date") "")]]
             (server-json (site-manager-dispatches-today $DB (get $mgr "id") $date))))))))
 
 (defn handle-site-manager-attendance-today [$req]
@@ -47,7 +47,7 @@
       (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
         (if (nil? $mgr)
           (server-status 404 {:error "profile not found"})
-          (let [[$date (or (get (get $req "query") "date") "")]]
+          (let [[$date (or (req-query $req "date") "")]]
             (server-json (site-manager-attendance-today $DB (get $mgr "id") $date))))))))
 
 (defn handle-site-manager-attendance-confirm [$req]
@@ -57,7 +57,7 @@
       (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
         (if (nil? $mgr)
           (server-status 404 {:error "profile not found"})
-          (let [[$id (get (get $req "params") "id")]
+          (let [[$id (req-param $req "id")]
                 [$body (get $req "body")]
                 [$hours (or (get $body "actual_hours") 0)]
                 [$note (or (get $body "note") "")]]
@@ -71,7 +71,7 @@
       (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
         (if (nil? $mgr)
           (server-status 404 {:error "profile not found"})
-          (let [[$date (or (get (get $req "query") "date") "")]]
+          (let [[$date (or (req-query $req "date") "")]]
             (server-json (site-manager-stats-today $DB (get $mgr "id") $date))))))))
 
 (defn handle-site-manager-alerts [$req]
@@ -81,7 +81,7 @@
       (let [[$mgr (site-manager-by-sub $DB (get $u "sub"))]]
         (if (nil? $mgr)
           (server-status 404 {:error "profile not found"})
-          (let [[$date (or (get (get $req "query") "date") "")]
+          (let [[$date (or (req-query $req "date") "")]
                 [$absent (site-manager-absent-workers $DB (get $mgr "id") $date)]]
             (server-json {:absent $absent :count (length $absent)})))))))
 
@@ -109,7 +109,7 @@
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$mid (get (get $req "params") "manager_id")]
-            [$cid (get (get $req "params") "client_id")]]
+      (let [[$mid (req-param $req "manager_id")]
+            [$cid (req-param $req "client_id")]]
         (site-manager-remove-client $DB $mid $cid)
         (server-json {:ok true})))))

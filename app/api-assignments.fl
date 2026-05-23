@@ -4,11 +4,11 @@
   (server-json (assignments-list $DB)))
 
 (defn handle-assignments-by-worker [$req]
-  (let [[$id (get (get $req "params") "id")]]
+  (let [[$id (req-param $req "id")]]
     (server-json (assignments-list-by-worker $DB $id))))
 
 (defn handle-assignments-by-client [$req]
-  (let [[$id (get (get $req "params") "id")]]
+  (let [[$id (req-param $req "id")]]
     (server-json (assignments-list-by-client $DB $id))))
 
 (defn handle-assignments-create [$req]
@@ -23,13 +23,13 @@
         (server-json {:ok true})))))
 
 (defn handle-assignments-update [$req]
-  (let [[$id (get (get $req "params") "id")]
+  (let [[$id (req-param $req "id")]
         [$body (get $req "body")]]
     (assignments-update $DB $id $body)
     (server-json {:ok true})))
 
 (defn handle-assignments-terminate [$req]
-  (let [[$id (get (get $req "params") "id")]
+  (let [[$id (req-param $req "id")]
         [$body (get $req "body")]
         [$end (get $body "end_date")]]
     (assignments-terminate $DB $id (or $end (str (now-ms))))
@@ -37,6 +37,9 @@
 
 (defn handle-assignments-risk [$req]
   (server-json (assignments-risk-list $DB)))
+
+(defn handle-assignments-expiring [$req]
+  (server-json (assignments-expiring-soon $DB)))
 
 (defn handle-compliance-summary [$req]
   (server-json (compliance-summary $DB)))

@@ -4,6 +4,7 @@
 ;; DB를 먼저 정의 (핸들러 스코프에서 $DB 접근용)
 (define DB {:type "sqlite" :path "/tmp/dispatch-app.db"})
 
+(load "/home/kimjin/kim/Desktop/kim/akl/akl-lib/req.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/db.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/auth-middleware.fl")
 (load "/home/kimjin/kim/Desktop/kim/01_Active_Projects/dispatch-app/lib/workers.fl")
@@ -94,7 +95,8 @@
 
 ;; 계약
 (server-get "/api/assignments" "handle-assignments-list")
-(server-get "/api/assignments/risk" "handle-assignments-risk")
+(server-get "/api/assignments/risk"     "handle-assignments-risk")
+(server-get "/api/assignments/expiring" "handle-assignments-expiring")
 (server-get "/api/assignments/worker/:id" "handle-assignments-by-worker")
 (server-get "/api/assignments/client/:id" "handle-assignments-by-client")
 (server-post "/api/assignments" "handle-assignments-create")

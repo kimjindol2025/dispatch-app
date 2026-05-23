@@ -17,7 +17,7 @@
       (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
         (if (nil? $client)
           (server-status 404 {:error "client not found"})
-          (let [[$date (or (get (get $req "query") "date") "")]]
+          (let [[$date (or (req-query $req "date") "")]]
             (server-json (client-portal-dispatches $DB (get $client "id") $date))))))))
 
 (defn handle-client-portal-attendance [$req]
@@ -27,7 +27,7 @@
       (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
         (if (nil? $client)
           (server-status 404 {:error "client not found"})
-          (let [[$date (or (get (get $req "query") "date") "")]]
+          (let [[$date (or (req-query $req "date") "")]]
             (server-json (client-portal-attendance $DB (get $client "id") $date))))))))
 
 (defn handle-client-portal-billing [$req]
@@ -37,7 +37,7 @@
       (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
         (if (nil? $client)
           (server-status 404 {:error "client not found"})
-          (let [[$month (or (get (get $req "query") "month") "")]]
+          (let [[$month (or (req-query $req "month") "")]]
             (server-json (client-portal-billing $DB (get $client "id") $month))))))))
 
 (defn handle-client-portal-stats [$req]
@@ -47,7 +47,7 @@
       (let [[$client (client-portal-by-sub $DB (get $u "sub"))]]
         (if (nil? $client)
           (server-status 404 {:error "client not found"})
-          (let [[$month (or (get (get $req "query") "month") "")]]
+          (let [[$month (or (req-query $req "month") "")]]
             (server-json (client-portal-stats $DB (get $client "id") $month))))))))
 
 (defn handle-client-portal-workers [$req]

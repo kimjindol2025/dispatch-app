@@ -5,7 +5,7 @@
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$month (or (get (get $req "query") "month") "")]]
+      (let [[$month (or (req-query $req "month") "")]]
         (server-json (billing-list $DB $month))))))
 
 (defn handle-billing-upsert [$req]
@@ -23,19 +23,19 @@
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$id (get (get $req "params") "id")]]
+      (let [[$id (req-param $req "id")]]
         (server-json (billing-issue $DB $id))))))
 
 (defn handle-billing-paid [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$id (get (get $req "params") "id")]]
+      (let [[$id (req-param $req "id")]]
         (server-json (billing-paid $DB $id))))))
 
 (defn handle-billing-summary [$req]
   (let [[$u (auth-check $req)]]
     (if (nil? $u)
       (server-status 401 {:error "unauthorized"})
-      (let [[$month (or (get (get $req "query") "month") "")]]
+      (let [[$month (or (req-query $req "month") "")]]
         (server-json (billing-monthly-summary $DB $month))))))

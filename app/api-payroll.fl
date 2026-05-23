@@ -18,6 +18,6 @@
     (server-json {:ok true})))
 
 (defn handle-payroll-paid [$req]
-  (let [[$id (get (get $req "params") "id")]]
+  (let [[$id (req-param $req "id")]]
     (payroll-mark-paid $DB $id)
     (server-json {:ok true})))

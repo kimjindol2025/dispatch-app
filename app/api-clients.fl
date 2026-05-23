@@ -4,7 +4,7 @@
   (server-json (clients-list $DB)))
 
 (defn handle-clients-get [$req]
-  (let [[$id (get (get $req "params") "id")]
+  (let [[$id (req-param $req "id")]
         [$c (clients-get $DB $id)]]
     (if (nil? $c)
       (server-status 404 {:error "not_found"})
@@ -20,12 +20,12 @@
         (server-json {:ok true})))))
 
 (defn handle-clients-update [$req]
-  (let [[$id (get (get $req "params") "id")]
+  (let [[$id (req-param $req "id")]
         [$body (get $req "body")]]
     (clients-update $DB $id $body)
     (server-json {:ok true})))
 
 (defn handle-clients-delete [$req]
-  (let [[$id (get (get $req "params") "id")]]
+  (let [[$id (req-param $req "id")]]
     (clients-delete $DB $id)
     (server-json {:ok true})))
