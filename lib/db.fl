@@ -1,6 +1,11 @@
 ;; lib/db.fl / dispatch-app/v2 — SQLite 스키마 초기화
 
 (defn db-init [$db]
+  ;; cluster reload 시 SQLITE_BUSY 방지
+  (db-exec $db "PRAGMA journal_mode=WAL" [])
+  (db-exec $db "PRAGMA busy_timeout=5000" [])
+  (db-exec $db "PRAGMA synchronous=NORMAL" [])
+
   (db-exec $db "CREATE TABLE IF NOT EXISTS clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
